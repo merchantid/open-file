@@ -31,9 +31,9 @@ Unduh dari halaman **Releases**, lalu:
 Server jalan dan browser terbuka. Tidak ada yang dipasang ke sistem: hapus berkasnya, selesai.
 `SHA256SUMS` di rilis yang sama untuk mencocokkan unduhan.
 
-Bundel macOS ditandatangani dengan Developer ID tapi belum dinotarisasi, jadi sekali pertama
-macOS menahannya: **Pengaturan Sistem → Privasi & Keamanan → Buka Saja**. Setelah itu tidak
-ditanya lagi. Mengkliknya saat sudah berjalan hanya membuka kembali tabnya, bukan server kedua.
+Bundel macOS ditandatangani dengan Developer ID dan sudah dinotarisasi Apple, jadi tidak ada
+peringatan apa pun saat dibuka. Mengkliknya ketika sudah berjalan hanya membuka kembali tabnya,
+bukan server kedua.
 
 ## Jalankan dari sumber
 
@@ -122,9 +122,9 @@ terbit:
 ```
 
 `release-mac.sh` mengambil `SHA256SUMS` yang sudah ada di rilis itu lalu menulisnya ulang dengan
-baris mac ikut di dalamnya, jadi baris Windows-nya tidak hilang. Notarisasi — supaya macOS tidak
-bertanya sekali pun — ikut jalan kalau `NOTARY_PROFILE` diisi nama profil dari
-`xcrun notarytool store-credentials`.
+baris mac ikut di dalamnya, jadi baris Windows-nya tidak hilang. Isi `NOTARY_PROFILE` dengan nama
+profil `xcrun notarytool store-credentials` supaya bundelnya sekalian dinotarisasi dan di-staple
+— tanpa itu macOS menahan unduhan sekali di **Pengaturan Sistem → Privasi & Keamanan**.
 
 ---
 
