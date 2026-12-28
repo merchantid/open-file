@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
+		<link rel="icon" type="image/svg+xml" href="%sveltekit.assets%/favicon.svg" />
+		<title>Open File</title>
+		<script>
+			// Tema dipasang sebelum apa pun dirender. Nilai sebenarnya datang dari server, tapi
+			// menunggunya berarti pengguna tema gelap melihat kedipan putih tiap kali membuka tab.
+			try {
+				const t = localStorage.getItem("open-file.theme");
+				if (t) {
+					document.documentElement.dataset.theme = t;
+					// Kelas yang sama dengan yang dipasang store; lihat `applyAppearance`.
+					document.documentElement.classList.toggle("dark", t.startsWith("dark"));
+				}
+			} catch {}
+
+			// Dibaca oleh tokens.css: di Windows, `monospace` bawaan adalah NSimSun pada sistem
+			// berbahasa Tionghoa, yang glifnya pecah di komentar miring. Atribut ini memilih
+			// Consolas lebih dulu.
+			document.documentElement.dataset.os = navigator.userAgent.includes("Windows")
+				? "windows"
+				: navigator.userAgent.includes("Mac")
+					? "macos"
+					: "linux";
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="tap">
+		<div style="height: 100%">%sveltekit.body%</div>
+	</body>
+</html>

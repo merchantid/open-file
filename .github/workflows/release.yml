@@ -1,0 +1,122 @@
+name: Release
+
+# Uji, bangun, dan terbitkan. Polanya sama dengan Build Lite di twindesk-lite:
+#
+#   - dijalankan dengan tangan (Run workflow) untuk mencoba sebuah branch: zip-nya jadi artifact,
+#     tidak ada yang diterbitkan;
+#   - pada tag `v…` zip yang sama diterbitkan sebagai rilis, bersama SHA256SUMS.
+#
+#   git tag v0.1.0 && git push origin v0.1.0
+#
+# Tag harus sama dengan `version` di server-rs/Cargo.toml, kalau tidak workflow-nya berhenti.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch yang dibangun (rilis datang dari tag).
+        required: false
+        default: main
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Tag dan versi harus sama
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          $v = (Select-String -Path server-rs/Cargo.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
+          $tag = "${{ github.ref_name }}".Substring(1)
+          if ($v -ne $tag) { Write-Host "::error::tag v$tag, tapi version di server-rs/Cargo.toml adalah $v"; exit 1 }
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Rust stable
+        run: rustup update stable --no-self-update
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server-rs
+
+      - name: Uji UI
+        working-directory: ui
+        shell: bash # berhenti di perintah pertama yang gagal; pwsh hanya melihat yang terakhir
+        run: |
+          set -e
+          bun install --frozen-lockfile
+          bun run check
+          bun run test
+
+      - name: Uji server
+        working-directory: server-rs
+        run: cargo test --locked
+
+      - name: Bangun dan kemas
+        run: |
+          ./scripts/build.ps1
+          ./scripts/package.ps1
+
+      # Zip yang akan diunduh orang, dibuka dan dijalankan sekali: exe harus menemukan UI di
+      # sebelahnya sendiri, tanpa --ui-dir.
+      - name: Coba zip-nya
+        run: |
+          $zip = (Get-ChildItem out/open-file-*-windows-x64.zip).FullName
+          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP/coba
+          $env:OPEN_FILE_HOME = "$env:RUNNER_TEMP/coba-home"
+          $p = Start-Process "$env:RUNNER_TEMP/coba/open-file/open-file.exe" -ArgumentList '--port', '5390' -WorkingDirectory $env:RUNNER_TEMP -PassThru
+          try {
+            $r = $null
+            foreach ($i in 1..20) {
+              try {
+                # Yang bukan tab browser harus membawa token (auth.rs); tokennya ditulis saat start.
+                $token = (Get-Content "$env:OPEN_FILE_HOME/token" -Raw -ErrorAction Stop).Trim()
+                $r = Invoke-WebRequest "http://127.0.0.1:5390/?token=$token" -UseBasicParsing -SessionVariable sesi
+                break
+              } catch { Start-Sleep -Milliseconds 500 }
+            }
+            if (-not $r -or $r.StatusCode -ne 200 -or $r.Content -notmatch '_app/') { Write-Host '::error::zip-nya tidak menyajikan UI'; exit 1 }
+            $rpc = Invoke-WebRequest http://127.0.0.1:5390/api/rpc -Method Post -ContentType 'application/json' -Body '{"method":"listRoots","params":{}}' -WebSession $sesi -UseBasicParsing
+            if ($rpc.Content -ne '{"result":[]}') { Write-Host "::error::listRoots menjawab $($rpc.Content)"; exit 1 }
+          } finally { Stop-Process -Id $p.Id -Force }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-file-windows
+          path: out/open-file-*-windows-x64.zip
+          if-no-files-found: error
+
+  # Hanya untuk tag: zip-nya dan SHA256SUMS untuk mencocokkan unduhan.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: open-file-*
+          merge-multiple: true
+          path: files
+
+      - name: SHA256SUMS
+        working-directory: files
+        run: |
+          ls -l
+          sha256sum open-file-* > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Terbitkan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" --title "Open File ${GITHUB_REF_NAME#v}" --generate-notes files/*

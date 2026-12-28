@@ -1,0 +1,988 @@
+/* Dokumen agen ala Claude Docs (diukur dari artifact 451b0bf1, 1440px, 23 Des 2026):
+   kolom 672px, judul/heading serif, isi sans 16/24, chip #f2f2f2, tabel #e0e0e0 + kepala #f3f3f3, bilah sisip melayang. */
+.doc-page {
+	--doc-fg: #1f1e1d;
+	--doc-muted: #73726c;
+	--doc-bg: #ffffff;
+	--doc-chip: #f2f2f2;
+	--doc-line: #e0e0e0;
+	--doc-th: #f3f3f3;
+	--doc-th-fg: #616161;
+	--doc-bar-line: #e5e5e5;
+	--doc-hover: #f0f0f0;
+	--doc-tick: #c8c8c6;
+	--doc-c0: #c3c2b8;
+	--doc-c1: #4176cf;
+	--doc-ctl-bg: #ffffff;
+	--doc-ctl-line: #d6d6d6;
+	--doc-ctl-fg: #8c8c8c;
+	--doc-sel: #407bd9;
+	--doc-sel-bg: rgba(64, 123, 217, 0.08);
+	--doc-menu-bg: #ffffff;
+	--doc-menu-line: #e5e5e5;
+	--doc-danger: #c4403b;
+	--doc-serif: 'Copernicus', 'Tiempos Text', ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+	--doc-sans: 'Anthropic Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	position: relative;
+	container-type: size;
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	background: var(--doc-bg);
+	color: var(--doc-fg);
+	font-family: var(--doc-sans);
+}
+.dark .doc-page {
+	/* diukur dari Claude Docs m=dark */
+	--doc-fg: #eeeeee;
+	--doc-muted: #9a9a9a;
+	--doc-bg: #0b0b0b;
+	--doc-chip: #262626;
+	--doc-line: #2e2e2e;
+	--doc-th: #171717;
+	--doc-th-fg: #a3a3a3;
+	--doc-bar-line: #292929;
+	--doc-hover: #303030;
+	--doc-tick: #4a4a4a;
+	--doc-c0: #5f5e5a;
+	--doc-c1: #4e85de;
+	--doc-ctl-bg: #1f1f1f;
+	--doc-ctl-line: #4c4c4c;
+	--doc-ctl-fg: #797979;
+	--doc-sel-bg: rgba(64, 123, 217, 0.09);
+	--doc-menu-bg: #303030;
+	--doc-menu-line: #383838;
+	--doc-danger: #e69592;
+}
+
+.doc-top {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	height: 46px;
+	padding: 0 12px;
+	flex-shrink: 0;
+}
+.doc-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 32px;
+	padding: 0 8px;
+	border-radius: 8px;
+	font-size: 14px;
+	color: var(--doc-fg);
+}
+.doc-btn:hover {
+	background: var(--doc-hover);
+}
+.doc-status {
+	font-size: 13px;
+	color: var(--doc-muted);
+	padding-left: 6px;
+}
+.doc-conflict {
+	margin: 0 12px 8px;
+	padding: 8px 12px;
+	border-radius: 8px;
+	background: #fdebec;
+	color: #9f2f2d;
+	font-size: 14px;
+}
+.doc-conflict button {
+	text-decoration: underline;
+	margin-left: 6px;
+}
+
+.doc-scroll {
+	flex: 1;
+	overflow-y: auto;
+}
+.doc-col {
+	max-width: 720px; /* 672 isi + 2×24 padding */
+	margin: 0 auto;
+	padding: 64px 24px 160px;
+	position: relative; /* jangkar kontrol tabel */
+}
+
+/* ── isi ── */
+.doc-body .tiptap {
+	outline: none;
+	font-size: 16px;
+	line-height: 24px;
+	color: var(--doc-fg);
+	font-family: var(--doc-sans);
+}
+.doc-serif .doc-body .tiptap {
+	font-family: var(--doc-serif);
+	font-size: 17px;
+}
+.doc-body .tiptap > * + * {
+	margin-top: 10px;
+}
+.doc-body .tiptap p {
+	margin: 0;
+}
+.doc-body .tiptap p + p {
+	margin-top: 10px;
+}
+.doc-body .tiptap h1,
+.doc-body .tiptap h2,
+.doc-body .tiptap h3,
+.doc-body .tiptap h4 {
+	font-family: var(--doc-serif);
+	font-weight: 400;
+	color: var(--doc-fg);
+	letter-spacing: -0.01em;
+}
+.doc-body .tiptap h1 {
+	font-size: 36px;
+	line-height: 38px;
+	margin: 0 0 8px;
+}
+.doc-body .tiptap h2 {
+	font-size: 24px;
+	line-height: 30px;
+	margin: 40px 0 12px;
+}
+.doc-body .tiptap h3 {
+	font-size: 20px;
+	line-height: 26px;
+	margin: 28px 0 8px;
+}
+.doc-body .tiptap h4 {
+	font-size: 17px;
+	line-height: 24px;
+	margin: 20px 0 6px;
+	font-weight: 600;
+}
+.doc-body .tiptap h1:first-child {
+	margin-top: 0;
+}
+.doc-body .tiptap ul,
+.doc-body .tiptap ol {
+	padding-left: 30px;
+	margin: 10px 0;
+}
+.doc-body .tiptap li + li {
+	margin-top: 4px;
+}
+.doc-body .tiptap li p {
+	margin: 0;
+}
+.doc-body .tiptap blockquote {
+	border-left: 3px solid var(--doc-line);
+	padding-left: 14px;
+	color: var(--doc-muted);
+}
+.doc-body .tiptap hr {
+	border: 0;
+	border-top: 1px solid var(--doc-line);
+	margin: 24px 0;
+}
+.doc-body .tiptap a {
+	color: inherit;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	text-decoration-color: var(--doc-tick);
+}
+.doc-body .tiptap code {
+	font-size: 0.875em;
+	background: var(--doc-chip);
+	border-radius: 4px;
+	padding: 1px 4px;
+}
+
+/* chip tanggal / orang */
+.doc-chip {
+	display: inline-block;
+	background: var(--doc-chip);
+	border-radius: 6px;
+	padding: 0 8px;
+	line-height: 21px;
+	white-space: nowrap;
+}
+.doc-chip.ProseMirror-selectednode {
+	outline: 2px solid #4176cf;
+}
+
+/* tabel (wrapper Edra punya padding 1rem: dinolkan supaya tabel sejajar kolom) */
+.doc-body .tiptap .tableWrapper {
+	padding: 0;
+	margin: 20px 0;
+}
+.doc-body .tiptap table {
+	width: 100%;
+	border-collapse: separate;
+	border-spacing: 0;
+	border: 1px solid var(--doc-line);
+	border-radius: 4px;
+	overflow: hidden;
+	margin: 0;
+	table-layout: auto;
+}
+.doc-body .tiptap th,
+.doc-body .tiptap td {
+	border: 0;
+	border-bottom: 1px solid var(--doc-line);
+	border-right: 1px solid var(--doc-line);
+	padding: 5px 10px;
+	text-align: left;
+	vertical-align: top;
+	font-weight: 400;
+	min-width: 60px;
+}
+.doc-body .tiptap tr > :last-child {
+	border-right: 0;
+}
+.doc-body .tiptap tbody tr:last-child > * {
+	border-bottom: 0;
+}
+.doc-body .tiptap th {
+	background: var(--doc-th);
+	color: var(--doc-th-fg);
+}
+.doc-body .tiptap th p,
+.doc-body .tiptap td p {
+	margin: 0;
+}
+
+/* diagram */
+.doc-chart {
+	margin: 12px 0;
+}
+/* ukuran dari Claude: kotak selebar kolom, isi masuk 35px, pilih = garis biru membulat 12px */
+.doc-chart-box {
+	position: relative;
+	max-width: 100%;
+	padding: 12px 35px;
+	border-radius: 12px;
+}
+.doc-chart figure {
+	margin: 0;
+	position: relative;
+}
+.doc-chart.is-selected .doc-chart-box {
+	outline: 2.5px solid #4176cf;
+	outline-offset: -1px;
+}
+.doc-chart-grip {
+	position: absolute;
+	top: 50%;
+	right: -4px;
+	width: 7px;
+	height: 36px;
+	margin-top: -18px;
+	padding: 0;
+	border: 1.5px solid #4176cf;
+	border-radius: 4px;
+	background: #fff;
+	cursor: ew-resize;
+	touch-action: none;
+}
+.doc-chart [contenteditable='plaintext-only'] {
+	border-radius: 6px;
+	outline: none;
+	cursor: text;
+	width: fit-content;
+	max-width: 100%;
+	margin-left: -4px;
+	padding: 0 4px;
+}
+.doc-chart [contenteditable='plaintext-only']:focus {
+	outline: 1.5px solid #4176cf;
+}
+.doc-chart-title {
+	font-size: 14px;
+	line-height: 20px;
+}
+.doc-chart-sub {
+	font-size: 11px;
+	color: var(--doc-muted);
+	margin-bottom: 16px;
+}
+.doc-chart-series {
+	font-size: 11px;
+	color: var(--doc-muted);
+	margin: 6px 0 4px;
+}
+.doc-chart svg {
+	display: block;
+	overflow: visible;
+}
+.doc-chart-val {
+	font-size: 11px;
+	fill: var(--doc-fg);
+}
+.doc-chart-lab {
+	font-size: 11px;
+	fill: var(--doc-muted);
+}
+.doc-chart-axis {
+	stroke: var(--doc-line);
+}
+.doc-chart-note {
+	font-size: 10.5px;
+	color: var(--doc-muted);
+	margin-top: 10px;
+}
+.doc-chart-data {
+	position: absolute;
+	top: 0;
+	right: 0;
+	font-size: 12px;
+	padding: 2px 8px;
+	border-radius: 6px;
+	border: 1px solid var(--doc-line);
+	background: var(--doc-bg);
+	opacity: 0;
+	transition: opacity 0.15s;
+}
+.doc-chart:hover .doc-chart-data,
+.doc-chart-data:focus-visible {
+	opacity: 1;
+}
+.doc-chart table {
+	width: 100%;
+	margin-top: 12px;
+	font-size: 13px;
+	border-collapse: collapse;
+}
+.doc-chart th,
+.doc-chart td {
+	border-bottom: 1px solid var(--doc-line);
+	padding: 4px 8px;
+	text-align: right;
+}
+.doc-chart th:first-child,
+.doc-chart td:first-child {
+	text-align: left;
+}
+.doc-chart-bad {
+	color: #b42318;
+	font-size: 13px;
+}
+
+/* kerangka di margin kiri */
+.doc-outline {
+	position: absolute;
+	left: 14px;
+	top: 50%;
+	transform: translateY(-50%);
+	z-index: 5;
+}
+.doc-ticks {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 8px 8px 8px 0;
+}
+.doc-tick {
+	display: block;
+	height: 2px;
+	border-radius: 1px;
+	background: var(--doc-tick);
+}
+.doc-tick.on {
+	background: var(--doc-fg);
+}
+.doc-outline-pop {
+	display: none;
+	position: absolute;
+	left: 0;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 260px;
+	max-height: 70vh;
+	overflow-y: auto;
+	padding: 6px;
+	border-radius: 12px;
+	border: 1px solid var(--doc-bar-line);
+	background: var(--doc-bg);
+	box-shadow: 0 8px 24px rgb(0 0 0 / 0.1);
+}
+.doc-outline:hover .doc-outline-pop {
+	display: block;
+}
+.doc-outline-pop button {
+	display: block;
+	width: 100%;
+	text-align: left;
+	font-size: 13px;
+	line-height: 18px;
+	padding: 5px 10px;
+	border-radius: 6px;
+	color: var(--doc-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.doc-outline-pop button:hover {
+	background: var(--doc-hover);
+}
+.doc-outline-pop button.on {
+	color: var(--doc-fg);
+}
+
+/* bilah sisip melayang */
+.dark .doc-insert {
+	background: #111111;
+}
+.doc-insert {
+	position: absolute;
+	left: 50%;
+	bottom: 12px;
+	transform: translateX(-50%);
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	height: 38px;
+	padding: 0 3px;
+	border-radius: 12px;
+	border: 1px solid var(--doc-bar-line);
+	background: var(--doc-bg);
+	box-shadow: 0 4px 16px rgb(0 0 0 / 0.08);
+	z-index: 10;
+}
+.doc-ib {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	height: 30px;
+	padding: 0 7px;
+	border-radius: 8px;
+	color: var(--doc-fg);
+}
+.doc-ib:hover {
+	background: var(--doc-hover);
+}
+.doc-ask {
+	white-space: nowrap;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 30px;
+	padding: 0 10px;
+	margin-left: 4px;
+	border-radius: 8px;
+	background: var(--doc-hover);
+	font-size: 14px;
+	color: var(--doc-fg);
+}
+
+@media (max-width: 640px) {
+	.doc-col {
+		padding: 28px 20px 140px;
+	}
+	.doc-body .tiptap h1 {
+		font-size: 30px;
+		line-height: 34px;
+	}
+	.doc-outline {
+		display: none;
+	}
+	.doc-chart {
+		padding: 0;
+	}
+	.doc-body .tiptap table {
+		display: block;
+		overflow-x: auto;
+	}
+}
+
+@media print {
+	.doc-top,
+	.doc-insert,
+	.doc-outline,
+	.doc-chart-data {
+		display: none !important;
+	}
+	.doc-scroll {
+		overflow: visible;
+	}
+}
+
+/* panel sempit (di samping chat): kerangka margin tidak muat */
+@container (max-width: 820px) {
+	.doc-outline {
+		display: none;
+	}
+}
+
+/* heading: ⌄ ciutkan di kiri + salin tautan di kanan (muncul saat hover) */
+.doc-body .tiptap .doc-h {
+	position: relative;
+	scroll-margin-top: 24px;
+}
+.doc-h-fold,
+.doc-h-link {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	border-radius: 8px;
+	color: var(--doc-muted);
+	opacity: 0;
+	transition: opacity 0.12s;
+	user-select: none;
+	vertical-align: middle;
+	font-family: var(--doc-sans);
+}
+.doc-h-fold {
+	position: absolute;
+	left: -38px;
+	top: 50%;
+	transform: translateY(-50%);
+}
+.doc-h-fold svg {
+	transition: transform 0.15s;
+}
+.doc-h.is-folded .doc-h-fold svg {
+	transform: rotate(-90deg);
+}
+.doc-h-link {
+	position: relative;
+	margin-left: 8px;
+	background: var(--doc-hover);
+	color: var(--doc-fg);
+}
+.doc-h:hover .doc-h-fold,
+.doc-h:hover .doc-h-link,
+.doc-h.is-folded .doc-h-fold,
+.doc-h-fold:focus-visible,
+.doc-h-link:focus-visible {
+	opacity: 1;
+}
+.doc-h-fold:hover {
+	background: var(--doc-hover);
+	color: var(--doc-fg);
+}
+.doc-h-link[data-tip]:hover::after {
+	content: attr(data-tip);
+	position: absolute;
+	bottom: calc(100% + 8px);
+	left: 50%;
+	transform: translateX(-50%);
+	white-space: nowrap;
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 400;
+	letter-spacing: 0;
+	padding: 4px 10px;
+	border-radius: 8px;
+	background: var(--doc-hover);
+	border: 1px solid var(--doc-bar-line);
+	color: var(--doc-fg);
+	pointer-events: none;
+	z-index: 20;
+}
+.doc-body .tiptap .doc-folded-away {
+	display: none;
+}
+@media (hover: none) {
+	.doc-h-fold {
+		opacity: 1;
+	}
+}
+@media print {
+	.doc-h-fold,
+	.doc-h-link {
+		display: none !important;
+	}
+}
+
+/* ── kontrol tabel (ukuran diukur dari Claude Docs) ── */
+.doc-page .grip-column,
+.doc-page .grip-row,
+.doc-page .grip-table {
+	display: none !important;
+}
+.doc-body .tiptap .selectedCell {
+	background: var(--doc-sel-bg);
+	border-color: var(--doc-line);
+	border-style: solid;
+}
+.doc-body .tiptap .selectedCell::after {
+	display: none;
+}
+/* garis geser lebar kolom: tiap sel kolom itu dapat handle → jadi satu garis setinggi tabel (Claude) */
+.doc-body .tiptap table .column-resize-handle {
+	top: 0;
+	bottom: -1px;
+	right: -2px;
+	width: 3px;
+	background: var(--doc-ctl-fg);
+	z-index: 2;
+}
+.doc-body .tiptap table .column-resize-handle::before {
+	display: none;
+}
+.doc-body .tiptap.resize-cursor {
+	cursor: col-resize;
+}
+/* semua kolom punya lebar (hasil geser) → hormati persis */
+.doc-body .tiptap table[style*='width']:not([style*='min-width']),
+.doc-body .tiptap table.doc-sizing {
+	table-layout: fixed;
+}
+.doc-body .tiptap .tableWrapper {
+	overflow-x: auto;
+}
+.doc-tt {
+	position: absolute;
+	z-index: 20;
+}
+.doc-tt-sel {
+	border: 1px solid var(--doc-sel);
+	pointer-events: none;
+	z-index: 19;
+}
+.doc-tt-pill {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	padding: 0;
+	border: 1px solid var(--doc-ctl-line);
+	border-radius: 999px;
+	background: var(--doc-ctl-bg);
+	color: var(--doc-ctl-fg);
+	cursor: pointer;
+}
+.doc-tt-pill.col {
+	width: 18px;
+	height: 11px;
+}
+.doc-tt-pill.row {
+	width: 11px;
+	height: 18px;
+	flex-direction: column;
+}
+.doc-tt-pill i {
+	background: currentColor;
+	border-radius: 1px;
+}
+.doc-tt-pill.col i {
+	width: 1px;
+	height: 5px;
+}
+.doc-tt-pill.row i {
+	width: 5px;
+	height: 1px;
+}
+.doc-tt-pill:hover {
+	color: var(--doc-fg);
+}
+.doc-tt-pill.on {
+	background: var(--doc-sel);
+	border-color: var(--doc-sel);
+	color: #fff;
+}
+.doc-tt-add {
+	display: grid;
+	place-items: center;
+	width: 19px;
+	height: 19px;
+	padding: 0;
+	border: 1px solid var(--doc-ctl-line);
+	border-radius: 999px;
+	background: var(--doc-ctl-bg);
+	color: var(--doc-ctl-fg);
+	cursor: pointer;
+}
+.doc-tt-add:hover {
+	color: var(--doc-fg);
+	background: var(--doc-hover);
+}
+.doc-tt-menu {
+	min-width: 208px;
+	padding: 6px;
+	border: 1px solid var(--doc-menu-line);
+	border-radius: 12px;
+	background: var(--doc-menu-bg);
+	box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+	z-index: 30;
+}
+.doc-tt-menu button {
+	display: flex;
+	width: 100%;
+	align-items: center;
+	gap: 10px;
+	height: 28px;
+	padding: 0 8px;
+	border-radius: 8px;
+	font-size: 14px;
+	color: var(--doc-fg);
+	white-space: nowrap;
+	text-align: left;
+}
+.doc-tt-menu button svg {
+	flex: none;
+}
+.doc-tt-menu button:hover {
+	background: var(--doc-hover);
+}
+.dark .doc-tt-menu button:hover {
+	background: #3a3a3a;
+}
+.doc-tt-menu button.danger,
+.doc-tt-menu button.danger svg {
+	color: var(--doc-danger);
+}
+.doc-tt-sep {
+	height: 1px;
+	margin: 4px 6px;
+	background: var(--doc-menu-line);
+}
+.doc-tt-size {
+	width: 7px;
+	height: 34px;
+	padding: 0;
+	border: 1px solid var(--doc-ctl-fg);
+	border-radius: 4px;
+	background: var(--doc-ctl-bg);
+	cursor: ew-resize;
+	touch-action: none;
+}
+.doc-tt-size:hover {
+	border-color: var(--doc-fg);
+}
+.doc-tt-size:hover::after {
+	content: attr(data-tip);
+	position: absolute;
+	top: calc(100% + 8px);
+	right: -4px;
+	padding: 4px 10px;
+	border-radius: 8px;
+	background: #2b2b2b;
+	color: #fff;
+	font-size: 13px;
+	white-space: nowrap;
+	pointer-events: none;
+}
+@media print {
+	.doc-tt {
+		display: none !important;
+	}
+}
+
+/* ── bilah format teks (ukuran dari Claude Docs: tinggi 36, radius 12, ikon 28) ── */
+.edra-bubble-menu.doc-bubble {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	height: 38px;
+	padding: 0 4px;
+	border: 1px solid var(--doc-menu-line);
+	border-radius: 12px;
+	background: var(--doc-menu-bg);
+	color: var(--doc-fg);
+	box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+	font-family: var(--doc-sans);
+}
+.dark .edra-bubble-menu.doc-bubble {
+	border-color: #454545;
+}
+.doc-bubble .doc-bb {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 2px;
+	min-width: 28px;
+	height: 28px;
+	padding: 0 4px;
+	border-radius: 8px;
+	color: var(--doc-fg);
+	font-size: 14px;
+	white-space: nowrap;
+}
+.doc-bubble .doc-bb:hover,
+.doc-bubble .doc-bb[data-state='open'] {
+	background: var(--doc-hover);
+}
+.dark .doc-bubble .doc-bb:hover,
+.dark .doc-bubble .doc-bb[data-state='open'] {
+	background: #454545;
+}
+.doc-bubble .doc-bb.on {
+	background: rgba(64, 123, 217, 0.18);
+	color: #4176cf;
+}
+.dark .doc-bubble .doc-bb.on {
+	color: #8fb3ee;
+}
+.doc-bubble .doc-bb-style {
+	padding: 0 6px 0 8px;
+	gap: 4px;
+}
+.doc-bubble .doc-bb-caret {
+	min-width: 14px;
+	width: 14px;
+	padding: 0;
+	margin-left: -2px;
+}
+.doc-bubble .doc-bb-dim {
+	color: var(--doc-muted);
+}
+.doc-bubble .doc-bb-sep {
+	width: 1px;
+	height: 18px;
+	margin: 0 4px;
+	background: var(--doc-menu-line);
+}
+.dark .doc-bubble .doc-bb-sep {
+	background: #454545;
+}
+/* tombol warna Edra: "A" dalam kotak bergaris seperti Claude */
+.doc-bubble .doc-bb-colors [data-slot='popover-trigger'] > div {
+	width: 28px;
+	height: 28px;
+	border-radius: 8px;
+}
+.doc-bubble .doc-bb-colors [data-slot='popover-trigger'] span {
+	display: inline-grid;
+	place-items: center;
+	width: 18px;
+	height: 18px;
+	border: 1.2px solid currentColor;
+	border-radius: 4px;
+	font-size: 12px;
+	font-weight: 500;
+}
+.doc-bubble .doc-bb-colors [data-slot='popover-trigger'] svg {
+	display: none;
+}
+/* permintaan user: pemilih warna cukup diganti radiusnya */
+.doc-bubble [data-slot='popover-content'] {
+	border-radius: 12px;
+	background: var(--doc-menu-bg);
+	border-color: var(--doc-menu-line);
+}
+.doc-bubble [data-slot='popover-content'] button {
+	border-radius: 4px;
+}
+
+/* menu dropdown bilah */
+.doc-bm[data-slot] {
+	min-width: 0;
+	padding: 6px;
+	border: 1px solid var(--doc-menu-line);
+	border-radius: 12px;
+	background: var(--doc-menu-bg);
+	color: var(--doc-fg);
+	font-family: var(--doc-sans);
+}
+.doc-bm .doc-bm-item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 28px;
+	padding: 2px 8px;
+	border-radius: 8px;
+	font-size: 14px;
+	cursor: pointer;
+}
+.doc-bm .doc-bm-item[data-highlighted],
+.doc-bm .doc-bm-icon[data-highlighted] {
+	background: var(--doc-hover);
+}
+.dark .doc-bm .doc-bm-item[data-highlighted],
+.dark .doc-bm .doc-bm-icon[data-highlighted] {
+	background: #454545;
+}
+.doc-bm kbd {
+	font: inherit;
+	font-size: 13px;
+	color: var(--doc-muted);
+	letter-spacing: 0.05em;
+}
+.doc-bm .doc-bm-check {
+	width: 16px;
+	height: 16px;
+	color: #4176cf;
+}
+.doc-bm .is-h1,
+.doc-bm .is-h2,
+.doc-bm .is-h3 {
+	font-family: var(--doc-serif);
+}
+.doc-bm .is-h1 {
+	font-size: 22px;
+	min-height: 34px;
+}
+.doc-bm .is-h2 {
+	font-size: 18px;
+}
+.doc-bm .is-h3 {
+	font-size: 15px;
+}
+.doc-bm .is-body {
+	font-size: 13px;
+}
+.doc-bm .is-on {
+	color: #4176cf;
+}
+.doc-bm [data-slot='dropdown-menu-separator'] {
+	margin: 6px 8px;
+	background: var(--doc-menu-line);
+}
+.doc-bm-tabs {
+	display: flex;
+	gap: 4px;
+	margin-bottom: 6px;
+}
+.doc-bm-tabs button {
+	height: 28px;
+	padding: 0 10px;
+	border-radius: 8px;
+	font-size: 14px;
+	color: var(--doc-muted);
+}
+.doc-bm-tabs button.on {
+	background: var(--doc-hover);
+	color: var(--doc-fg);
+}
+.dark .doc-bm-tabs button.on {
+	background: #454545;
+}
+.doc-bm-kustom {
+	display: grid;
+	gap: 8px;
+}
+.doc-bm-kustom select {
+	width: 100%;
+	height: 28px;
+	padding: 0 8px;
+	border-radius: 8px;
+	background: var(--doc-hover);
+	color: var(--doc-fg);
+	font-size: 14px;
+	border: 0;
+}
+.doc-bm-size {
+	position: relative;
+	display: block;
+}
+.doc-bm-size span {
+	position: absolute;
+	right: 28px;
+	top: 50%;
+	transform: translateY(-50%);
+	font-size: 13px;
+	color: var(--doc-muted);
+	pointer-events: none;
+}
+.doc-bm.doc-bm-row {
+	display: flex;
+	gap: 2px;
+	padding: 4px;
+}
+.doc-bm .doc-bm-icon {
+	display: grid;
+	place-items: center;
+	width: 30px;
+	height: 28px;
+	border-radius: 8px;
+	cursor: pointer;
+}

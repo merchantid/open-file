@@ -1,0 +1,37 @@
+[package]
+name = "open-file"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+description = "Server open-file: buka banyak folder sekaligus, sajikan UI ke browser"
+license = "Apache-2.0"
+publish = false
+
+[[bin]]
+name = "open-file"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "query", "tokio", "original-uri"] }
+dirs = "7.0.0"
+getrandom = "0.4.4"
+ignore = "0.4.35"
+mime_guess = "2.0.5"
+notify = "8.2.2"
+nucleo-matcher = "0.3.1"
+percent-encoding = "2.3.2"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+tokio = { version = "1.55.0", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-stream = { version = "0.1.19", features = ["sync"] }
+trash = "5.4.2"
+uuid = { version = "1.30.0", features = ["v4"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[profile.release]
+opt-level = "s"
+lto = "thin"
+codegen-units = 1
+strip = true

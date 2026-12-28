@@ -1,0 +1,90 @@
+open-file
+Copyright 2026 open-file contributors
+
+Token desain, tipografi, dan reset CSS diambil dari OpenIDEA
+(https://github.com/openidea/openidea), berlisensi Apache License 2.0.
+Berkas yang disalin apa adanya:
+
+  ui/src/lib/styles/tokens.css   <- openidea/src/styles/tokens.css
+  ui/src/lib/styles/fonts.css    <- openidea/src/styles/fonts.css
+  ui/src/lib/styles/global.css   <- openidea/src/styles/global.css
+
+Token-token itu sendiri mengikuti IntelliJ Platform milik JetBrains s.r.o.
+(https://github.com/JetBrains/intellij-community), Apache License 2.0,
+Copyright 2000-2026 JetBrains s.r.o. dan kontributor.
+
+Ikon di ui/src/lib/ui/icons/ disalin apa adanya dari OpenIDEA
+(openidea/src/ui/), dengan susunan folder yang sama:
+
+  ui/src/lib/ui/icons/expui/**     <- openidea/src/ui/expui/**
+  ui/src/lib/ui/icons/openidea/**  <- openidea/src/ui/openidea/**
+
+  icons/expui/** adalah ikon "new UI" (expui) IntelliJ Platform dari
+  repositori sumber terbuka JetBrains, yang oleh OpenIDEA disalin tanpa
+  diubah (sebagian diganti namanya):
+
+    intellij-community (https://github.com/JetBrains/intellij-community),
+    Apache License 2.0, Copyright 2000-2026 JetBrains s.r.o. dan kontributor
+    — hampir semuanya, termasuk general/, nodes/, actions/, status/,
+    toolwindows/, language/, dan fileTypes/.
+
+    intellij-plugins (https://github.com/JetBrains/intellij-plugins):
+    fileTypes/protoFile, fileTypes/hashiCorp, fileTypes/astro (Apache-2.0);
+    fileTypes/makefile (MIT, Copyright (c) 2016 Victor Kropp).
+
+    intellij-rust (https://github.com/intellij-rust/intellij-rust), MIT,
+    Copyright (c) 2015 Aleksey Kladov, Evgeny Kurbatsky, Alexey Kudinkin dan
+    kontributor; Copyright (c) 2016 JetBrains: fileTypes/rust,
+    fileTypes/cargo, fileTypes/cargoLock.
+
+    dart-intellij-third-party
+    (https://github.com/flutter/dart-intellij-third-party), Apache-2.0,
+    Copyright 2000-2026 JetBrains s.r.o. dan kontributor: fileTypes/dart.
+
+  icons/openidea/** adalah ikon yang digambar OpenIDEA sendiri dengan gaya
+  yang sama, Apache License 2.0, Copyright 2026 OpenIDEA contributors.
+
+  Rincian asal tiap berkas ada di THIRD_PARTY_LICENSES.md milik OpenIDEA.
+  Kepala hak cipta di dalam tiap berkas SVG dibiarkan utuh. Saat ditampilkan,
+  ui/src/lib/ui/icons.ts mengganti warna ikon satu warna dengan currentColor.
+  Sebagian ikon jenis berkas memuat logo bahasa atau produk; logo itu tetap
+  merek dagang pemiliknya masing-masing.
+
+  Satu ikon digambar sendiri karena tidak ada di OpenIDEA: ikon simpan
+  ("sisipan/save" di ui/src/lib/ui/icons.ts).
+
+open-file tidak berafiliasi dengan, tidak didukung oleh, dan tidak disponsori
+oleh JetBrains s.r.o. IntelliJ dan IntelliJ IDEA adalah merek dagang
+JetBrains s.r.o.
+
+Bentuk kontrak RPC dan ide produknya mengikuti Orbit Lite
+(project/orbit-svelte), AGPL-3.0-or-later. Tidak ada kode Orbit Lite yang
+disalin atau diterjemahkan ke dalam repo ini; sisi Rust ditulis baru.
+
+Huruf yang dibundel:
+  Inter Variable          SIL Open Font License 1.1
+  JetBrains Mono Variable SIL Open Font License 1.1
+
+Editor builder (mode dokumen untuk berkas markdown) disalin dari
+project/v-auto-frontend milik penulis yang sama:
+
+  ui/src/lib/components/edra/**        <- src/lib/components/edra/**
+  ui/src/lib/components/ui/**          <- src/lib/components/ui/**
+  ui/src/lib/editor/doc/**             <- src/lib/agent/doc/**
+  ui/src/lib/utils.ts                  <- src/lib/utils.ts
+
+Di dalamnya:
+
+  Edra (https://github.com/Tsuzat/Edra), MIT License — kerangka editor
+  Tiptap beserta menu, ekstensi, dan gayanya di ui/src/lib/components/edra/.
+
+  shadcn-svelte (https://github.com/huntabyte/shadcn-svelte), MIT License —
+  komponen dialog, dropdown-menu, button, input, popover, tooltip, checkbox,
+  select, dan separator di ui/src/lib/components/ui/. Dialog Settings memakai
+  checkbox, select, input, dan button dari sana; ukurannya dikembalikan ke ukuran
+  primitif OpenIDEA lewat ui/src/lib/styles/settings.css.
+
+Penyesuaian untuk open-file ditandai komentar "open-file:" di berkas yang
+bersangkutan; lapisan datanya diganti dari REST API ke berkas di disk, dan
+penulisan markdown-nya diatur ulang di ui/src/lib/editor/doc/berkas.ts supaya
+menyimpan berkas tidak mengubah apa pun selain yang diketik.

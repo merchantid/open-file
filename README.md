@@ -1,0 +1,192 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="ui/static/logo-dark.svg">
+    <img src="ui/static/logo.svg" alt="Open File" height="56">
+  </picture>
+</p>
+
+# Open File
+
+Editor berkas lokal yang ringan. Buka berapa pun folder sekaligus, cari lintas semua folder itu
+dalam sekali ketik, baca dan tulis markdown.
+
+**Bukan IDE.** Tidak ada terminal, debugger, agent, atau language server. Tidak ada vault, dan
+tidak ada index yang dibangun di latar — itulah yang membuatnya tetap ringan berapa pun folder
+yang dibuka.
+
+Rust untuk servernya, SvelteKit untuk UI-nya, dua paket terpisah. Tampilannya mengikuti
+OpenIDEA (PyCharm 2026.1 "Islands").
+
+---
+
+## Pasang
+
+Unduh `open-file-<versi>-windows-x64.zip` dari halaman **Releases**, buka zip-nya di mana saja,
+lalu klik dua kali `open-file.cmd` — server jalan dan browser terbuka. Tidak ada yang dipasang ke
+sistem: hapus foldernya, selesai. `SHA256SUMS` di rilis yang sama untuk mencocokkan unduhan.
+
+## Jalankan dari sumber
+
+```powershell
+.\scripts\build.ps1     # sekali, setelah clone atau setelah ubah kode
+.\scripts\start.ps1
+```
+
+Buka `http://localhost:5378/` di browser mesin ini — langsung masuk, tanpa token.
+
+```powershell
+.\scripts\start.ps1 C:\proyek\situs C:\catatan   # sekalian buka folder ini
+.\scripts\start.ps1 -Port 6000 -Open             # port lain, langsung buka browser
+```
+
+Berhenti dengan `Ctrl+C` di jendela itu.
+
+### Dari laptop lain
+
+Server hanya mendengarkan di `127.0.0.1`, jadi ia tidak terbuka ke jaringan. Untuk membukanya
+dari laptop lain, buat terowongan SSH:
+
+```powershell
+ssh -N -L 5378:127.0.0.1:5378 nama@laptop-ini
+```
+
+Lalu buka `http://localhost:5378/` di laptop yang satunya.
+
+---
+
+## Mengembangkan
+
+```powershell
+.\scripts\dev.ps1
+```
+
+Server Rust di `5378`, vite di `5377`. Vite meneruskan `/api` ke server, jadi mengubah berkas
+Svelte langsung terlihat tanpa membangun ulang apa pun di sisi Rust. Buka
+`http://localhost:5377/`; UI mengambil cookie-nya sendiri lewat `/api/login`.
+
+Port `5377`/`5378` sengaja dipilih supaya tidak bentrok dengan Orbit Lite (`5373`/`5374`) dan
+OpenIDEA (`8080`); ketiganya bisa jalan berbarengan.
+
+```powershell
+cd server-rs; cargo test          # 76 uji
+cd ui; bun run test; bun run check
+```
+
+### Merilis
+
+Naikkan `version` di `server-rs/Cargo.toml`, commit, lalu:
+
+```powershell
+git tag v0.1.0; git push origin v0.1.0
+```
+
+Workflow **Release** (`.github/workflows/release.yml`) menguji UI dan server, membangun keduanya,
+mengemasnya dengan `scripts/package.ps1`, menjalankan zip itu sekali, lalu menerbitkannya bersama
+`SHA256SUMS`. Tag harus sama dengan `version`, kalau tidak workflow-nya berhenti. Menjalankannya
+dengan tangan (*Run workflow*) hanya menghasilkan artifact untuk dicoba, tidak menerbitkan apa pun.
+`.\scripts\package.ps1` membuat zip yang sama di `out\` dari mesin ini.
+
+---
+
+## Susunannya
+
+```
+server-rs/      Rust + axum, satu exe        <- jarang berubah
+ui/             SvelteKit, package.json sendiri <- sering berubah
+```
+
+Server menyajikan `ui/build` **dari disk** lewat `--ui-dir`, tidak ditanam di dalam binary.
+Alasannya sama dengan di team-agent: UI sering berubah, server jarang. Ubah tampilan → build
+`ui/` saja, hitungan detik, server tidak disentuh. Ubah Rust → build server saja.
+
+Keduanya bicara lewat satu pintu:
+
+- `POST /api/rpc` — `{ "method": ..., "params": ... }` → `{ "result": ... }` atau `{ "error": ... }`
+- `GET /api/events` — SSE, mengabari perubahan berkas di folder yang dibuka
+
+Daftar perintahnya ada di dua tempat yang harus selalu cocok: `dispatch` di
+`server-rs/src/rpc.rs`, dan `interface Api` di `ui/src/lib/rpc.ts`. Kalau yang satu berubah,
+yang lain harus ikut — tidak ada generator yang mengingatkan.
+
+---
+
+## Yang dijaga
+
+**Tidak ada index.** Folder yang dibuka cuma diingat sebagai path; isinya dibaca saat diminta.
+Tidak ada proses yang memindai disk di latar. Satu-satunya yang berjalan terus adalah pemantau
+perubahan berkas, dan ia hanya mendengarkan.
+
+**Tidak menulis ke folder Anda.** Selain berkas yang memang Anda edit, tidak ada apa pun yang
+ditulis ke folder yang dibuka. Pengaturan dan daftar folder tinggal di `%APPDATA%\open-file\`.
+Hapus aplikasinya, markdown Anda byte-per-byte sama.
+
+**Setiap path diperiksa.** Server ini mendengarkan di HTTP, jadi setiap path yang datang dari UI
+harus terbukti berada di dalam folder yang sudah Anda tambahkan sendiri
+(`server-rs/src/sandbox.rs`). Symlink dan junction diurai dulu, supaya sebuah tautan di dalam
+folder Anda tidak bisa menunjuk keluar. Satu pengecualian ada di
+`server-rs/src/services/places.rs`, dan modul itu terpisah justru supaya pengecualiannya
+kelihatan: untuk menambah folder, UI harus boleh melihat nama folder yang belum pernah dibuka.
+
+**Menghapus berarti ke Recycle Bin.** Kalau Recycle Bin menolak, operasinya gagal — berkas Anda
+tidak pernah dihapus permanen hanya karena jalur amannya tidak tersedia.
+
+**Bentrok tidak ditimpa diam-diam.** Menyimpan membawa `mtime` dari waktu berkas dibaca. Kalau
+berkasnya sudah berubah di disk, penyimpanan dibatalkan dan sebuah peringatan muncul dengan dua
+pilihan: timpa, atau muat dari disk. Tab yang sedang Anda ketik tidak pernah ditimpa sendiri
+oleh perubahan dari luar; tab yang bersih dimuat ulang diam-diam.
+
+**Hanya browser Anda sendiri yang masuk.** Server ini bisa membaca dan menulis berkas di folder
+Anda. Tab yang Anda buka sendiri di `localhost` langsung mendapat cookie; `fetch`, gambar,
+iframe, dan tautan dari situs lain tidak (`server-rs/src/auth.rs`). Di mesin yang dipakai
+bersama, jalankan dengan `--require-token`: masuk hanya lewat tautan bertoken yang dicetak saat
+start. Tokennya tetap, tersimpan di `%APPDATA%\open-file\token`.
+
+---
+
+## Pintasan
+
+| | |
+|---|---|
+| `Ctrl+P` | Cari berkas di semua folder sekaligus |
+| `Ctrl+Shift+F` | Cari isi berkas |
+| `Ctrl+O` | Buka folder |
+| `Ctrl+S` | Simpan |
+| `Ctrl+W` | Tutup tab |
+| `Alt+1` | Panel project |
+| `F2` | Ganti nama (di pohon) |
+| `Delete` | Buang ke Recycle Bin (di pohon) |
+
+Di pohon, panah atas/bawah berpindah, kanan/kiri membuka dan menutup folder, `Enter` membuka.
+
+---
+
+## Lingkup
+
+Yang ada: banyak folder, pohon project, baca/tulis teks dengan CodeMirror 6, pencarian nama
+berkas dan isi berkas, pemantau perubahan, tema terang/gelap/kontras-tinggi.
+
+Khusus berkas markdown ada dua mode, dipilih per tab lewat sakelar di atas editor:
+
+- **Code** — teks markdown apa adanya, CodeMirror 6.
+- **Builder** — dokumen: judul serif, kerangka judul di tepi kiri, bilah gelembung saat teks
+  disorot, bilah sisip melayang, menu `/`, tabel, daftar tugas, gambar, dan blok kode berwarna.
+
+Keduanya mengedit berkas yang sama, dan `Ctrl+S` tetap yang menyimpannya. Mode Builder mengurai
+markdown lalu menulisnya kembali, jadi berkasnya ditulis ulang begitu isinya diubah — frontmatter,
+tabel, dan daftar tugas dijaga tetap utuh, tapi paragraf yang dibungkus manual jadi satu baris
+panjang. Mode awalnya diatur di Settings → Editor → Markdown → *Markdown opens as*,
+bawaannya **Code**.
+
+Yang **belum** ada, dan memang tidak dikerjakan di versi ini: mermaid, tag, pin
+berkas, inspector frontmatter, bookmark, todo, riwayat, pembaruan otomatis, shell desktop.
+Semuanya bisa ditambahkan di atas yang ada sekarang tanpa menulis ulang, karena kontrak RPC
+dan sandbox-nya sudah berdiri duluan.
+
+Rencana aslinya ada di [PLAN.md](PLAN.md).
+
+---
+
+## Lisensi
+
+Apache-2.0. Lihat [NOTICE](NOTICE) untuk atribusi token desain OpenIDEA dan huruf yang
+dibundel.

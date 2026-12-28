@@ -1,0 +1,14 @@
+# Rust
+server-rs/target/
+
+# UI
+ui/node_modules/
+ui/build/
+ui/.svelte-kit/
+
+# Hasil scripts/package.ps1
+out/
+
+# Perkakas
+.DS_Store
+*.log

@@ -1,0 +1,103 @@
+/* Jembatan untuk komponen yang disalin dari v-auto-frontend.
+ *
+ * `dialog` dan `dropdown-menu` dari shadcn-svelte, dan sebagian komponen Edra, memakai nama
+ * warna milik shadcn (`bg-popover`, `text-muted-foreground`, `border-border`). Alih-alih
+ * menyalin seluruh tema v-auto — 1700 baris warna merek yang tidak ada hubungannya dengan
+ * aplikasi ini — nama-nama itu dipetakan ke token Islands yang sudah dipakai di sini. Hasilnya
+ * menu dan dialog dari Edra ikut berganti warna saat tema open-file diganti.
+ */
+:root {
+	--radius: 0.5rem;
+
+	--background: var(--bg-island);
+	--foreground: var(--fg-strong);
+	--card: var(--bg-island);
+	--card-foreground: var(--fg-strong);
+	--popover: var(--bg-popup);
+	--popover-foreground: var(--fg-strong);
+	--primary: var(--accent);
+	--primary-foreground: #ffffff;
+	--secondary: var(--bg-hover);
+	--secondary-foreground: var(--fg-strong);
+	--muted: var(--bg-hover);
+	--muted-foreground: var(--fg-muted);
+	--accent-bg: var(--bg-hover);
+	--accent-foreground: var(--fg-strong);
+	--destructive: var(--error, #d8504a);
+	--input: var(--border-button);
+	--ring: var(--accent);
+}
+
+@theme inline {
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	/* `--accent` di open-file adalah biru aksen, sedangkan `bg-accent` milik shadcn berarti
+	   permukaan hover. Dipisah namanya supaya keduanya tidak saling menimpa. */
+	--color-accent: var(--accent-bg);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	/* `--border` adalah token Islands yang sudah dipakai global.css; `border-border` milik
+	   shadcn diarahkan ke garis popup tanpa menimpa token itu. */
+	--color-border: var(--border-popup);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+}
+
+/* Menu turun shadcn (bilah sisip di mode builder) disamakan dengan `Menu.svelte`, yang
+   mengikuti Popup/List OpenIDEA: permukaan --bg-popup tanpa garis tepi, sudut --radius-popup,
+   baris setinggi --h-list-row dengan sorot --bg-selected. Tidak berlapis, jadi menang atas
+   utilitas Tailwind di komponennya. */
+[data-slot='dropdown-menu-content'],
+[data-slot='dropdown-menu-sub-content'] {
+	padding: var(--space-1);
+	border: 0;
+	border-radius: var(--radius-popup);
+	background: var(--bg-popup);
+	color: var(--fg);
+	box-shadow:
+		0 0 0 1px var(--border-popup),
+		0 8px 28px #0005;
+	font-family: var(--font-ui);
+}
+[data-slot='dropdown-menu-item'],
+[data-slot='dropdown-menu-checkbox-item'],
+[data-slot='dropdown-menu-radio-item'],
+[data-slot='dropdown-menu-sub-trigger'] {
+	min-height: var(--h-list-row);
+	padding-block: 0;
+	padding-inline: var(--space-2);
+	gap: var(--space-2);
+	border-radius: var(--radius-row);
+	font-size: var(--fs-ui);
+	color: var(--fg);
+}
+[data-slot='dropdown-menu-item'][data-highlighted],
+[data-slot='dropdown-menu-checkbox-item'][data-highlighted],
+[data-slot='dropdown-menu-radio-item'][data-highlighted],
+[data-slot='dropdown-menu-sub-trigger'][data-highlighted] {
+	background: var(--bg-selected);
+	color: var(--fg-strong);
+}
+[data-slot='dropdown-menu-separator'] {
+	margin: var(--space-1) var(--space-2);
+	background: var(--border-popup);
+}
+[data-slot='dropdown-menu-shortcut'] {
+	font-family: var(--font-keys);
+	font-size: var(--fs-small);
+	color: var(--fg-muted);
+}

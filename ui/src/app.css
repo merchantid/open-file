@@ -1,0 +1,82 @@
+/* Urutan lapisan ditentukan di sini, sebelum apa pun diimpor.
+ *
+ * Tailwind masuk karena komponen Edra dan shadcn yang disalin dari v-auto-frontend ditulis
+ * dengan kelas utilitasnya. Masalahnya, CSS tanpa lapisan selalu menang atas CSS berlapis —
+ * jadi aturan elemen di `global.css` (`button`, `input`, `a`) akan menimpa `px-2` dan
+ * `bg-popover` milik komponen-komponen itu. Menaruh `global.css` di lapisan `openfile`,
+ * di bawah `components` dan `utilities`, mengembalikan urutan yang masuk akal: token dan
+ * reset OpenIDEA jadi dasar, utilitas Tailwind menimpanya di tempat yang memang memakainya. */
+@layer theme, base, openfile, components, utilities;
+
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/* Token desain, tipografi, dan reset diambil apa adanya dari OpenIDEA (Apache-2.0) — lihat
+   NOTICE di akar repo. Isinya variabel CSS murni, jadi tidak membawa React apa pun. */
+@import './lib/styles/global.css' layer(openfile);
+
+/* Nama warna shadcn dipetakan ke token Islands. */
+@import './lib/styles/shadcn.css';
+
+/* Susunan "Islands" PyCharm 2026.1: bingkai jendela berwarna --bg-frame, dan panel-panelnya
+   mengambang di atasnya sebagai pulau membulat berwarna --bg-island. */
+.frame {
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	background: var(--bg-frame);
+	color: var(--fg);
+}
+
+.island {
+	background: var(--bg-island);
+	border: 1px solid var(--border-island);
+	border-radius: var(--island-radius);
+	overflow: hidden;
+	min-width: 0;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+/* Baris di pohon dan di daftar hasil: tinggi, radius, dan warna sorotnya sama dengan
+   Tree/List milik OpenIDEA. */
+.row {
+	height: var(--h-row);
+	display: flex;
+	align-items: center;
+	gap: var(--space-1);
+	padding: 0 var(--space-1-5);
+	border-radius: var(--radius-row);
+	white-space: nowrap;
+	font-size: var(--fs-ui);
+	color: var(--fg);
+	cursor: default;
+}
+.row:hover {
+	background: var(--bg-hover);
+}
+.row[aria-selected='true'] {
+	background: var(--bg-selected);
+	color: var(--fg-selected, var(--fg-strong));
+}
+.row[aria-selected='true']:hover {
+	background: var(--bg-selected-strong);
+}
+
+/* Teks yang menyusut dengan elipsis, dipakai di hampir setiap baris. */
+.ellipsis {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	min-width: 0;
+}
+
+.muted {
+	color: var(--fg-muted);
+}
+
+.spacer {
+	flex: 1;
+	min-width: 0;
+}
