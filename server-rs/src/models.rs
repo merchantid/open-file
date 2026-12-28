@@ -179,9 +179,15 @@ pub fn name_problem(name: &str) -> Option<String> {
 
 /// Nama tampilan sebuah folder: nama dasarnya, atau seluruh path kalau ia sebuah drive.
 pub fn display_name(p: &Path) -> String {
-	p.file_name()
-		.map(|n| n.to_string_lossy().into_owned())
-		.unwrap_or_else(|| p.to_string_lossy().trim_end_matches(['\\', '/']).to_string())
+	p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| {
+		let s = p.to_string_lossy();
+		// `/` di macOS dan Linux tidak menyisakan apa pun kalau pemisahnya dibuang; akar itu
+		// sendiri yang jadi namanya, supaya tidak ada folder bernama kosong di daftar.
+		match s.trim_end_matches(['\\', '/']) {
+			"" => s.into_owned(),
+			dasar => dasar.to_string(),
+		}
+	})
 }
 
 #[cfg(test)]
@@ -202,8 +208,10 @@ mod tests {
 	}
 
 	#[test]
-	fn nama_tampilan_drive() {
-		assert_eq!(display_name(Path::new(r"C:\proyek\situs")), "situs");
-		assert_eq!(display_name(Path::new(r"C:\")), "C:");
+	fn nama_tampilan_akar() {
+		let (sep, akar, nama_akar) = if cfg!(windows) { ('\\', r"C:\", "C:") } else { ('/', "/", "/") };
+		assert_eq!(display_name(Path::new(&format!("{akar}proyek{sep}situs"))), "situs");
+		// Akar tidak punya nama dasar; path-nya sendiri yang dipakai.
+		assert_eq!(display_name(Path::new(akar)), nama_akar);
 	}
 }

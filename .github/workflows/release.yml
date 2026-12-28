@@ -9,6 +9,10 @@ name: Release
 #   git tag v0.1.0 && git push origin v0.1.0
 #
 # Tag harus sama dengan `version` di server-rs/Cargo.toml, kalau tidak workflow-nya berhenti.
+#
+# Hanya Windows yang dibangun di sini. Bundel macOS ditandatangani dengan Developer ID yang
+# tinggal di keychain sebuah Mac, jadi ia dibangun dan diunggah dari mesin itu dengan
+# `scripts/release-mac.sh`, setelah rilis ini terbit.
 on:
   workflow_dispatch:
     inputs:

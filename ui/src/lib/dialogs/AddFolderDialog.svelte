@@ -11,6 +11,9 @@
 	let { onclose }: { onclose: () => void } = $props();
 
 	let input = $state('');
+	// Contoh di kotak yang kosong. Diambil dari folder rumah yang dikirim server, jadi bentuknya
+	// ikut sistem yang sedang dipakai — `C:\\…` hanya benar di Windows.
+	let rumah = $state('');
 	let saran = $state<Suggestion[]>([]);
 	let tempat = $state<Suggestion[]>([]);
 	let at = $state(-1);
@@ -22,6 +25,7 @@
 			try {
 				const p = await call('listPlaces');
 				tempat = p.places;
+				rumah = p.home;
 				input = p.home;
 				lengkapi();
 			} catch {
@@ -78,7 +82,7 @@
 		berkas apa pun yang ditulis ke dalamnya.
 	</p>
 
-	<Input bind:value={input} oninput={lengkapi} onkeydown={keydown} mono placeholder="C:\…" />
+	<Input bind:value={input} oninput={lengkapi} onkeydown={keydown} mono placeholder={rumah} />
 
 	{#if tempat.length > 0}
 		<div class="tempat">

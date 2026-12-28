@@ -21,11 +21,23 @@ OpenIDEA (PyCharm 2026.1 "Islands").
 
 ## Pasang
 
-Unduh `open-file-<versi>-windows-x64.zip` dari halaman **Releases**, buka zip-nya di mana saja,
-lalu klik dua kali `open-file.cmd` — server jalan dan browser terbuka. Tidak ada yang dipasang ke
-sistem: hapus foldernya, selesai. `SHA256SUMS` di rilis yang sama untuk mencocokkan unduhan.
+Unduh dari halaman **Releases**, lalu:
+
+- **Windows** — `open-file-<versi>-windows-x64.zip`, buka zip-nya di mana saja, klik dua kali
+  `open-file.cmd`.
+- **macOS 12+** — `open-file-<versi>-macos-universal.zip` (Apple Silicon dan Intel), pindahkan
+  `Open File.app` ke Applications, klik dua kali.
+
+Server jalan dan browser terbuka. Tidak ada yang dipasang ke sistem: hapus berkasnya, selesai.
+`SHA256SUMS` di rilis yang sama untuk mencocokkan unduhan.
+
+Bundel macOS ditandatangani dengan Developer ID tapi belum dinotarisasi, jadi sekali pertama
+macOS menahannya: **Pengaturan Sistem → Privasi & Keamanan → Buka Saja**. Setelah itu tidak
+ditanya lagi. Mengkliknya saat sudah berjalan hanya membuka kembali tabnya, bukan server kedua.
 
 ## Jalankan dari sumber
+
+### Windows
 
 ```powershell
 .\scripts\build.ps1     # sekali, setelah clone atau setelah ubah kode
@@ -40,6 +52,20 @@ Buka `http://localhost:5378/` di browser mesin ini — langsung masuk, tanpa tok
 ```
 
 Berhenti dengan `Ctrl+C` di jendela itu.
+
+### macOS dan Linux
+
+```sh
+(cd ui && bun install && bun run build)
+(cd server-rs && cargo run --release -- --open)
+```
+
+Tidak perlu `--ui-dir`: server mencari `ui/build` sendiri dari letak binary-nya. Folder yang
+mau sekalian dibuka ditulis di belakang, dan `--port` untuk port lain:
+
+```sh
+cd server-rs && cargo run --release -- --open --port 6000 ~/catatan
+```
 
 ### Dari laptop lain
 
@@ -68,7 +94,7 @@ Port `5377`/`5378` sengaja dipilih supaya tidak bentrok dengan Orbit Lite (`5373
 OpenIDEA (`8080`); ketiganya bisa jalan berbarengan.
 
 ```powershell
-cd server-rs; cargo test          # 76 uji
+cd server-rs; cargo test          # 78 uji
 cd ui; bun run test; bun run check
 ```
 
@@ -85,6 +111,20 @@ mengemasnya dengan `scripts/package.ps1`, menjalankan zip itu sekali, lalu mener
 `SHA256SUMS`. Tag harus sama dengan `version`, kalau tidak workflow-nya berhenti. Menjalankannya
 dengan tangan (*Run workflow*) hanya menghasilkan artifact untuk dicoba, tidak menerbitkan apa pun.
 `.\scripts\package.ps1` membuat zip yang sama di `out\` dari mesin ini.
+
+Bundel macOS tidak lewat workflow: tanda tangannya memakai Developer ID yang ada di keychain
+sebuah Mac, dan kunci itu tidak dikirim ke GitHub. Jalankan dari Mac itu, setelah tag-nya
+terbit:
+
+```sh
+./scripts/release-mac.sh        # uji, bangun, tanda tangan, unggah ke rilis tag yang sama
+./scripts/build-mac.sh arm64    # cuma membangun, untuk dicoba sendiri
+```
+
+`release-mac.sh` mengambil `SHA256SUMS` yang sudah ada di rilis itu lalu menulisnya ulang dengan
+baris mac ikut di dalamnya, jadi baris Windows-nya tidak hilang. Notarisasi — supaya macOS tidak
+bertanya sekali pun — ikut jalan kalau `NOTARY_PROFILE` diisi nama profil dari
+`xcrun notarytool store-credentials`.
 
 ---
 
@@ -117,8 +157,9 @@ Tidak ada proses yang memindai disk di latar. Satu-satunya yang berjalan terus a
 perubahan berkas, dan ia hanya mendengarkan.
 
 **Tidak menulis ke folder Anda.** Selain berkas yang memang Anda edit, tidak ada apa pun yang
-ditulis ke folder yang dibuka. Pengaturan dan daftar folder tinggal di `%APPDATA%\open-file\`.
-Hapus aplikasinya, markdown Anda byte-per-byte sama.
+ditulis ke folder yang dibuka. Pengaturan dan daftar folder tinggal di `%APPDATA%\open-file\`
+(`~/Library/Application Support/open-file/` di macOS). Hapus aplikasinya, markdown Anda
+byte-per-byte sama.
 
 **Setiap path diperiksa.** Server ini mendengarkan di HTTP, jadi setiap path yang datang dari UI
 harus terbukti berada di dalam folder yang sudah Anda tambahkan sendiri
@@ -139,7 +180,7 @@ oleh perubahan dari luar; tab yang bersih dimuat ulang diam-diam.
 Anda. Tab yang Anda buka sendiri di `localhost` langsung mendapat cookie; `fetch`, gambar,
 iframe, dan tautan dari situs lain tidak (`server-rs/src/auth.rs`). Di mesin yang dipakai
 bersama, jalankan dengan `--require-token`: masuk hanya lewat tautan bertoken yang dicetak saat
-start. Tokennya tetap, tersimpan di `%APPDATA%\open-file\token`.
+start. Tokennya tetap, tersimpan di folder data yang sama, dengan nama `token`.
 
 ---
 
@@ -157,6 +198,7 @@ start. Tokennya tetap, tersimpan di `%APPDATA%\open-file\token`.
 | `Delete` | Buang ke Recycle Bin (di pohon) |
 
 Di pohon, panah atas/bawah berpindah, kanan/kiri membuka dan menutup folder, `Enter` membuka.
+Di macOS `⌘` berlaku di mana pun tertulis `Ctrl`; labelnya sendiri masih menulis `Ctrl`.
 
 ---
 

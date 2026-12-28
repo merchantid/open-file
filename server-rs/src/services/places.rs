@@ -161,7 +161,7 @@ mod tests {
 		std::fs::create_dir(dir.path().join("a")).unwrap();
 		std::fs::create_dir(dir.path().join("b")).unwrap();
 
-		let input = format!("{}\\", dir.path().to_string_lossy());
+		let input = format!("{}{}", dir.path().to_string_lossy(), std::path::MAIN_SEPARATOR);
 		assert_eq!(complete(&input).unwrap().dirs.len(), 2);
 	}
 

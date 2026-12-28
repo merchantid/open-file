@@ -131,29 +131,39 @@ impl Sandbox {
 mod tests {
 	use super::*;
 
+	/// Path mutlak dalam gaya sistem yang sedang dipakai: `C:\a\b` di Windows, `/a/b` di luar itu.
+	/// Perlu karena backslash bukan pemisah di Unix — literal Windows akan terbaca sebagai satu
+	/// nama berkas, jadi uji di bawah ini lolos tanpa menguji apa pun.
+	fn p(rel: &str) -> PathBuf {
+		if cfg!(windows) {
+			PathBuf::from(format!(r"C:\{}", rel.replace('/', r"\")))
+		} else {
+			PathBuf::from(format!("/{rel}"))
+		}
+	}
+
 	#[test]
 	fn lexical_membuang_titik_dan_naik() {
-		assert_eq!(lexical(Path::new(r"C:\a\.\b\..\c")), PathBuf::from(r"C:\a\c"));
+		assert_eq!(lexical(&p("a/./b/../c")), p("a/c"));
 	}
 
 	#[test]
 	fn naik_melewati_akar_tidak_keluar() {
-		// Enam `..` dari `C:\a` tidak boleh menghasilkan apa pun di luar `C:\`.
-		let out = lexical(Path::new(r"C:\a\..\..\..\..\Windows"));
-		assert_eq!(out, PathBuf::from(r"C:\Windows"));
+		// Enam `..` dari akar tidak boleh menghasilkan apa pun di luar akar itu.
+		assert_eq!(lexical(&p("a/../../../../sistem")), p("sistem"));
 	}
 
 	#[test]
 	fn under_mengenali_diri_sendiri_dan_anak() {
-		assert!(under(Path::new(r"C:\a\b"), Path::new(r"C:\a\b")));
-		assert!(under(Path::new(r"C:\a\b\c.md"), Path::new(r"C:\a\b")));
-		assert!(!under(Path::new(r"C:\a\bb\c.md"), Path::new(r"C:\a\b")));
-		assert!(!under(Path::new(r"C:\a"), Path::new(r"C:\a\b")));
+		assert!(under(&p("a/b"), &p("a/b")));
+		assert!(under(&p("a/b/c.md"), &p("a/b")));
+		assert!(!under(&p("a/bb/c.md"), &p("a/b")));
+		assert!(!under(&p("a"), &p("a/b")));
 	}
 
 	#[test]
 	fn under_tidak_peduli_besar_kecil_di_windows() {
-		assert_eq!(under(Path::new(r"C:\A\B\c.md"), Path::new(r"c:\a\b")), cfg!(windows));
+		assert_eq!(under(&p("A/B/c.md"), &p("a/b")), cfg!(windows));
 	}
 
 	#[test]
@@ -163,7 +173,7 @@ mod tests {
 		let sb = Sandbox::new(vec![root.clone()]);
 
 		assert!(sb.check(&root.join("catatan.md")).is_ok());
-		assert!(sb.check(Path::new(r"C:\Windows\System32\config")).is_err());
+		assert!(sb.check(&p("sistem/rahasia")).is_err());
 		// Keluar lewat `..` tidak bisa: dibersihkan dulu, baru diperiksa.
 		assert!(sb.check(&root.join("..").join("tetangga.md")).is_err());
 	}
