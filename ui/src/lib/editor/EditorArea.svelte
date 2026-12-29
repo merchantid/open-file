@@ -12,13 +12,24 @@
 		onaddfolder: () => void;
 		ontogglepanel: () => void;
 		onprompt: (o: { title: string; label: string; value: string; ok: string }) => Promise<string | null>;
+		onconfirm: (o: { title: string; body: string; ok: string }) => Promise<boolean>;
 	}
-	let { oncursor, onquickopen, onsearch, onaddfolder, ontogglepanel, onprompt }: Props = $props();
+	let { oncursor, onquickopen, onsearch, onaddfolder, ontogglepanel, onprompt, onconfirm }: Props =
+		$props();
 </script>
 
 <div class={['split', { tumpuk: app.splitDir === 'column' }]}>
 	{#each app.panes as pane (pane.id)}
-		<EditorPane {pane} {oncursor} {onquickopen} {onsearch} {onaddfolder} {ontogglepanel} {onprompt} />
+		<EditorPane
+			{pane}
+			{oncursor}
+			{onquickopen}
+			{onsearch}
+			{onaddfolder}
+			{ontogglepanel}
+			{onprompt}
+			{onconfirm}
+		/>
 	{/each}
 </div>
 

@@ -65,10 +65,28 @@
 	background: var(--bg-selected-strong);
 }
 
-/* Teks yang menyusut dengan elipsis, dipakai di hampir setiap baris. */
+/* Tooltip shadcn-svelte memakai token tooltip milik tema ini — di tema gelap ia sedikit lebih
+   terang daripada bilahnya, di tema terang ia putih berteks hitam, seperti tooltip IDEA dan
+   browser. Aturan ini di luar @layer, jadi ia menang atas kelas bawaan komponennya. */
+[data-slot='tooltip-content'] {
+	z-index: var(--z-tooltip);
+	padding: 4px 8px;
+	border: 1px solid var(--border-tooltip);
+	border-radius: var(--radius-tooltip);
+	background: var(--bg-tooltip);
+	box-shadow: var(--shadow-tooltip);
+	color: var(--fg-tooltip);
+	font-size: var(--fs-ui);
+	line-height: 1.45;
+}
+
+/* Teks yang menyusut dengan elipsis, dipakai di hampir setiap baris. Satu baris saja:
+   `text-overflow` memang tidak berarti apa-apa tanpa `nowrap`, dan nama seperti "server-rs"
+   akan patah di tanda hubungnya lalu membuat tabnya setinggi dua baris. */
 .ellipsis {
 	overflow: hidden;
 	text-overflow: ellipsis;
+	white-space: nowrap;
 	min-width: 0;
 }
 

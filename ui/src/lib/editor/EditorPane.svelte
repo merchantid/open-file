@@ -4,6 +4,7 @@
 <script lang="ts">
 	import { shortcut } from '$lib/platform';
 	import Button from '$lib/ui/Button.svelte';
+	import Rangka from '$lib/ui/Rangka.svelte';
 	import { app, type Pane } from '$lib/store.svelte';
 	import FolderBrowser from '$lib/browse/FolderBrowser.svelte';
 	import CodeEditor from './CodeEditor.svelte';
@@ -17,8 +18,9 @@
 		onaddfolder: () => void;
 		ontogglepanel: () => void;
 		onprompt: (o: { title: string; label: string; value: string; ok: string }) => Promise<string | null>;
+		onconfirm: (o: { title: string; body: string; ok: string }) => Promise<boolean>;
 	}
-	let { pane, oncursor, onquickopen, onsearch, onaddfolder, ontogglepanel, onprompt }: Props =
+	let { pane, oncursor, onquickopen, onsearch, onaddfolder, ontogglepanel, onprompt, onconfirm }: Props =
 		$props();
 
 	const t = $derived(app.tabs.find((x) => x.path === pane.active) ?? null);
@@ -62,11 +64,19 @@
 		<Tabs {pane} />
 	{/if}
 
-	{#if t?.isDir}
+	{#if !app.ready}
+		<!-- Sesi sebelumnya sedang dibaca dari disk: yang muncul rangka tab dan barisnya, bukan
+		     layar kosong yang sedetik kemudian berubah pikiran. -->
+		<div class="muat-sesi" role="status" aria-label="Memuat sesi sebelumnya">
+			<Rangka mendatar lebar={['104px', '88px', '76px']} tinggi="22px" />
+			<Rangka lebar={['34%', '72%', '58%', '80%', '44%', '68%', '52%', '76%']} />
+		</div>
+	{:else if t?.isDir}
 		<!-- Tab folder: isinya rantai kolom, bukan teks. Menyusuri kolomnya menggeser tab ini
 		     ke folder lain, seperti satu jendela yang berpindah tempat. -->
 		<FolderBrowser
 			dir={t.path}
+			tanya={{ prompt: onprompt, confirm: onconfirm }}
 			onnavigate={(ke) => app.openInFolderTab(t.path, ke)}
 			onclose={() => app.closeTab(t.path, pane.id)}
 		/>
@@ -153,6 +163,12 @@
 		min-width: 0;
 		min-height: 0;
 		background: var(--bg-editor);
+	}
+	.muat-sesi {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		padding: var(--space-3) 12px;
 	}
 	.memuat {
 		flex: 1;

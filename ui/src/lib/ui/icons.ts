@@ -19,8 +19,15 @@ const MENTAH = import.meta.glob('./icons/**/*.svg', {
 
 /** Ikon yang tidak ada di OpenIDEA, digambar dengan kaidah yang sama (kisi 16, garis 1). */
 const SISIPAN: Record<string, string> = {
-	'sisipan/save':
-		'<path d="M3 3h7l3 3v7H3zM5.5 3v3.5h5V3M5.5 13V9h5v4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>',
+	/** Muat ulang bergaya bilah alamat: satu panah melingkar, bukan dua panah berputar seperti
+	 *  `general/refresh` milik expui — di bilah alamat yang dimaksud "baca lagi", bukan "sinkron". */
+	'sisipan/reload':
+		'<path d="M14 8A6 6 0 1 1 8 2c1.68 0 3.29.67 4.49 1.83L14 5.33M14 2v3.33h-3.33" ' +
+		'stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>',
+	/** Salin: expui tidak menyertakan ikon ini (IDEA memakainya dari menu saja). */
+	'sisipan/copy':
+		'<path d="M6.5 6.5h6v6h-6z" stroke="currentColor" stroke-linejoin="round"/>' +
+		'<path d="M9.5 6.5v-3h-6v6h3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>',
 	'sisipan/quote':
 		'<path d="M3 3v10M6.5 4.5H13M6.5 8H13M6.5 11.5H11" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/>'
 };

@@ -39,10 +39,10 @@ export const IKON = {
 	pencil: 'general/edit',
 	eye: 'general/show',
 	image: 'openidea/general/image',
-	/** Digambar di `icons.ts`: OpenIDEA tidak punya ikon simpan (IDEA menyimpan sendiri). */
-	save: 'sisipan/save',
 	/** OpenIDEA pun menggambar yang ini langsung di kodenya. */
 	quote: 'sisipan/quote',
+	copy: 'sisipan/copy',
+	reload: 'sisipan/reload',
 
 	// Tombol stripe
 	project: 'toolwindows/project',

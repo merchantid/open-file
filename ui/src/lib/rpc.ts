@@ -118,6 +118,7 @@ export interface Api {
 	renameFolder: { params: { path: string; name: string }; result: { path: string } };
 	moveEntry: { params: { path: string; dir: string; copy?: boolean }; result: { path: string } };
 	deleteFile: { params: { path: string }; result: { trashed: boolean } };
+	deleteForever: { params: { path: string }; result: { deleted: boolean } };
 	pathExists: { params: { path: string }; result: boolean };
 	fileInfo: { params: { path: string }; result: FileInfo };
 

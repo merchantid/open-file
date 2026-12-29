@@ -26,6 +26,9 @@
 		<span class={['item', 'shrink', { bad: app.notice.kind === 'error' }]}>{app.notice.text}</span>
 	{:else if t}
 		<Breadcrumbs />
+	{:else if !app.ready}
+		<!-- Selama sesinya dipulihkan, "belum ada folder" belum tentu benar — jangan diucapkan. -->
+		<span class="item shrink muted">Memuat…</span>
 	{:else}
 		<span class="item shrink muted">
 			{app.roots.length
@@ -59,7 +62,9 @@
 		{/if}
 		<span class="item">{humanSize(bita)}</span>
 	{/if}
-	<span class="item">{app.roots.length} {app.roots.length === 1 ? 'folder' : 'folders'}</span>
+	{#if app.ready}
+		<span class="item">{app.roots.length} {app.roots.length === 1 ? 'folder' : 'folders'}</span>
+	{/if}
 </div>
 
 <style>

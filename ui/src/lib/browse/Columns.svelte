@@ -11,6 +11,7 @@
 	import { basename, samePath } from '$lib/paths';
 	import type { Column } from '$lib/rpc';
 	import { entri, type Entri } from './kolom';
+	import { tarik } from '$lib/ui/tarik';
 
 	interface Props {
 		kolom: Column[];
@@ -23,12 +24,34 @@
 		onpick: (e: Entri) => void;
 		/** Klik dua kali. Tanpa ini, klik dua kali sama dengan klik satu kali. */
 		ondouble?: (e: Entri) => void;
+		/** Klik kanan sebuah baris, atau latar sebuah kolom — yang kedua mengirim foldernya
+		 *  sendiri, supaya "New file…" tetap ada di kolom yang isinya kosong. */
+		oncontext?: (e: Entri, ev: MouseEvent) => void;
 		/** Dipasang di tiap baris; dipakai dialog supaya klik tidak mencuri kursor teks. */
 		jagafokus?: boolean;
 	}
-	let { kolom, at, rumah = '', onhover, onpick, ondouble, jagafokus = false }: Props = $props();
+	let { kolom, at, rumah = '', onhover, onpick, ondouble, oncontext, jagafokus = false }: Props =
+		$props();
 
 	let strip = $state<HTMLElement>();
+
+	// Satu lebar untuk semua kolom: kolom di sini adalah satu tingkat dari rantai yang sama,
+	// jadi lebar per kolom harus dikunci ke posisi — dan posisi itu folder yang berbeda tiap
+	// kali Anda menyusuri rantainya. Diingat di browser ini saja, seperti lebar panel.
+	const BAWAAN = 232;
+	const MIN = 150;
+	const MAX = 460;
+	const LEBAR_KEY = 'open-file.kolomWidth';
+	let lebar = $state(BAWAAN);
+
+	$effect(() => {
+		const simpan = Number(localStorage.getItem(LEBAR_KEY));
+		if (simpan) lebar = Math.min(MAX, Math.max(MIN, simpan));
+	});
+
+	function simpanLebar(px: number) {
+		localStorage.setItem(LEBAR_KEY, String(px));
+	}
 
 	// Kolom paling kanan adalah tempat Anda bekerja, jadi itu yang harus kelihatan: kolom baru
 	// yang muncul di luar tepi kanan adalah kolom yang tidak ada yang tahu sudah muncul. Dan di
@@ -54,10 +77,16 @@
 	}
 </script>
 
-<div class="strip" bind:this={strip}>
+<div class="strip" bind:this={strip} style:--kolom-w="{lebar}px">
 	{#each kolom as k, i (k.dir)}
 		{@const akhir = i === kolom.length - 1}
-		<div class="kolom">
+		<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+		<div
+			class="kolom"
+			role="group"
+			oncontextmenu={(ev) =>
+				oncontext?.({ path: k.dir, name: basename(k.dir), dir: true } as Entri, ev)}
+		>
 			<div class="kepala ellipsis" title={k.dir}>
 				{rumah && samePath(k.dir, rumah) ? '~' : basename(k.dir)}
 			</div>
@@ -76,6 +105,11 @@
 						onmousedown={(e) => jagafokus && e.preventDefault()}
 						onclick={() => onpick(s)}
 						ondblclick={() => ondouble?.(s)}
+						oncontextmenu={(ev) => {
+							// Barisnya yang dimaksud, bukan kolom di belakangnya.
+							ev.stopPropagation();
+							oncontext?.(s, ev);
+						}}
 					>
 						{#if s.dir}
 							<Icon name="folder" />
@@ -97,6 +131,30 @@
 				     anak tidak dikirim seluruhnya, dan mengetik namanya yang menyaringnya. -->
 				<div class="potong muted">Terlalu banyak — ketik untuk menyaring</div>
 			{/if}
+
+			<!-- Satu gagang per kolom, semuanya mengubah lebar yang sama — jadi tepi yang paling
+			     dekat dengan pointer selalu tepi yang bisa ditarik. Klik dua kali mengembalikan
+			     ke lebar bawaan: pembatalan termurah untuk tarikan yang kelewatan. -->
+			<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+			<div
+				class="gagang"
+				role="separator"
+				aria-orientation="vertical"
+				aria-label="Lebar kolom"
+				title="Lebar kolom — tarik, klik 2× untuk mengembalikan"
+				onpointerdown={(e) =>
+					tarik(e, {
+						dari: lebar,
+						min: MIN,
+						max: MAX,
+						set: (px) => (lebar = px),
+						simpan: simpanLebar
+					})}
+				ondblclick={() => {
+					lebar = BAWAAN;
+					simpanLebar(BAWAAN);
+				}}
+			></div>
 		</div>
 	{/each}
 </div>
@@ -110,12 +168,39 @@
 		overflow-x: auto;
 	}
 	.kolom {
+		position: relative;
 		flex: none;
-		width: 232px;
+		width: var(--kolom-w, 232px);
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
 		border-right: 1px solid var(--border-popup);
+	}
+	/* Menunggangi garis batas yang digesernya: area tangkapnya lebih lebar daripada garis
+	   1px yang dibidik orang, dan sorotannya mewarnai garis itu juga — bukan memunculkan
+	   garis kedua yang membuat tepi panel bergoyang saat pointer lewat. */
+	.gagang {
+		position: absolute;
+		top: 0;
+		right: -4px;
+		width: 9px;
+		height: 100%;
+		z-index: 1;
+		cursor: col-resize;
+		touch-action: none;
+	}
+	.gagang::after {
+		content: '';
+		position: absolute;
+		inset: 0 4px;
+	}
+	/* Kolom terakhir: gagangnya ditarik ke dalam, supaya 4px yang menjorok keluar tidak
+	   menambah gulir mendatar ke seluruh rantai. */
+	.kolom:last-child .gagang {
+		right: 0;
+	}
+	.gagang:hover::after {
+		background: color-mix(in srgb, var(--accent) 35%, transparent);
 	}
 	.kepala {
 		flex: none;

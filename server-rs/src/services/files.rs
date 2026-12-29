@@ -288,6 +288,18 @@ pub fn delete_entry(sb: &Sandbox, path: &Path) -> Result<bool> {
 	}
 }
 
+/// Hapus betulan, tanpa Recycle Bin. Dipakai hanya lewat butir menu yang mengatakannya
+/// sejelas mungkin, karena di sini tidak ada jalan pulang.
+pub fn delete_forever(sb: &Sandbox, path: &Path) -> Result<()> {
+	let p = sb.check(path)?;
+	if std::fs::symlink_metadata(&p)?.is_dir() {
+		std::fs::remove_dir_all(&p)?;
+	} else {
+		std::fs::remove_file(&p)?;
+	}
+	Ok(())
+}
+
 pub fn path_exists(sb: &Sandbox, path: &Path) -> Result<bool> {
 	Ok(sb.check(path)?.exists())
 }
@@ -316,6 +328,17 @@ mod tests {
 		let root = resolve(dir.path()).unwrap();
 		let sb = Sandbox::new(vec![root.clone()]);
 		(dir, sb, root)
+	}
+
+	#[test]
+	fn hapus_permanen_membuang_folder_beserta_isinya() {
+		let (_d, sb, root) = siap();
+		let folder = create_folder(&sb, &root, "catatan").unwrap();
+		create_file(&sb, &folder, "a.md", "halo").unwrap();
+		delete_forever(&sb, &folder).unwrap();
+		assert!(!folder.exists());
+		// Di luar folder yang dibuka tetap ditolak, sama seperti operasi berkas lainnya.
+		assert!(delete_forever(&sb, Path::new("/tidak/boleh")).is_err());
 	}
 
 	#[test]

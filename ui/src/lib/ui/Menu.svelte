@@ -67,6 +67,16 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	/* Ikon butir menu: semuanya Lucide, disamakan di satu tempat — ukuran kisi 16 seperti ikon
+	   expui di sisa aplikasi, garis ditipiskan supaya sebobot, dan warnanya ikut --icon-color
+	   supaya tidak lebih mencolok daripada teksnya. */
+	.menu :global(.lucide) {
+		flex: none;
+		width: 16px;
+		height: 16px;
+		color: var(--icon-color, var(--fg-icon));
+		stroke-width: 1.5;
+	}
 	.menu :global(button:hover:not(:disabled)) {
 		background: var(--bg-selected);
 		color: var(--fg-strong);

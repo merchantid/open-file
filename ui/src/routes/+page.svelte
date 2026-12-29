@@ -6,6 +6,7 @@
        StatusBar                                   (jejak navigasi, lalu posisi kursor dsb.)
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { shortcut } from '$lib/platform';
 	import AddFolderDialog from '$lib/dialogs/AddFolderDialog.svelte';
 	import Confirm from '$lib/dialogs/Confirm.svelte';
@@ -22,6 +23,12 @@
 	import Icon from '$lib/ui/Icon.svelte';
 	import ProjectTree from '$lib/tree/ProjectTree.svelte';
 	import { app } from '$lib/store.svelte';
+	import { bacaSesi } from '$lib/sesi';
+	import { tarik } from '$lib/ui/tarik';
+	import FolderTree from '@lucide/svelte/icons/folder-tree';
+	import RotateCw from '@lucide/svelte/icons/rotate-cw';
+	import Search from '@lucide/svelte/icons/search';
+	import * as Tooltip from '$lib/components/ui/tooltip/index.js';
 
 	let panelOpen = $state(true);
 	let panelTab = $state<'project' | 'search'>('project');
@@ -41,24 +48,36 @@
 	$effect(() => {
 		const simpan = localStorage.getItem(LEBAR_KEY);
 		if (simpan) panelWidth = Math.min(560, Math.max(180, Number(simpan) || 260));
+		const sesi = bacaSesi();
+		panelOpen = sesi.panelOpen;
+		panelTab = sesi.panelTab;
 		void app.start();
+	});
+
+	// Satu tempat yang mencatat sesi: apa pun yang dibaca di dalamnya — tab, panel, folder yang
+	// terbentang — ikut tercatat begitu berubah.
+	$effect(() => {
+		app.simpanSesi({ panelOpen, panelTab });
+	});
+
+	// Riwayat tombol mundur/maju. Di sini, bukan di tiap pemanggil: berkas yang dilihat berganti
+	// lewat klik tab, pohon, kolom folder, tab yang ditutup, dan sesi yang dipulihkan — semuanya
+	// berujung di `activePath`. `untrack` menjaga effect ini hanya bangun karena jalurnya berubah,
+	// bukan karena catatan yang baru saja ditulisnya sendiri.
+	$effect(() => {
+		const path = app.activePath;
+		untrack(() => app.catatRiwayat(path));
 	});
 
 	/** Tarik tepi panel. Dicatat ke localStorage hanya saat lepas, bukan tiap piksel. */
 	function dragStart(e: PointerEvent) {
-		e.preventDefault();
-		const mulaiX = e.clientX;
-		const mulaiW = panelWidth;
-		const gerak = (ev: PointerEvent) => {
-			panelWidth = Math.min(560, Math.max(180, mulaiW + ev.clientX - mulaiX));
-		};
-		const lepas = () => {
-			localStorage.setItem(LEBAR_KEY, String(panelWidth));
-			window.removeEventListener('pointermove', gerak);
-			window.removeEventListener('pointerup', lepas);
-		};
-		window.addEventListener('pointermove', gerak);
-		window.addEventListener('pointerup', lepas);
+		tarik(e, {
+			dari: panelWidth,
+			min: 180,
+			max: 560,
+			set: (px) => (panelWidth = px),
+			simpan: (px) => localStorage.setItem(LEBAR_KEY, String(px))
+		});
 	}
 
 	function askPrompt(o: { title: string; label: string; value: string; ok: string }) {
@@ -113,6 +132,9 @@
 
 <svelte:window onkeydown={keydown} />
 
+<!-- Satu provider untuk semua tooltip di jendela ini: ia yang menjaga hanya satu yang terbuka
+     pada satu waktu, dan jeda munculnya sama di mana-mana. -->
+<Tooltip.Provider delayDuration={400} disableHoverableContent>
 <div class="frame">
 	<TitleBar
 		onsettings={() => (settings = true)}
@@ -154,7 +176,7 @@
 							title="Reload from disk"
 							aria-label="Reload from disk"
 						>
-							<Icon name="refresh" size={14} />
+							<RotateCw />
 						</button>
 						<button
 							class="aksi"
@@ -195,17 +217,19 @@
 			onaddfolder={() => (addFolder = true)}
 			ontogglepanel={() => bukaPanel('project')}
 			onprompt={askPrompt}
+			onconfirm={askConfirm}
 		/>
 		</div>
 	</div>
 
 	<StatusBar {cursor} />
 </div>
+</Tooltip.Provider>
 
 {#if menuPanel}
 	<Menu anchor={menuPanel} onclose={() => (menuPanel = null)}>
-		<button role="menuitem" onclick={() => (panelTab = 'project')}><span>Project</span></button>
-		<button role="menuitem" onclick={() => (panelTab = 'search')}><span>Search</span></button>
+		<button role="menuitem" onclick={() => (panelTab = 'project')}><FolderTree /><span>Project</span></button>
+		<button role="menuitem" onclick={() => (panelTab = 'search')}><Search /><span>Search</span></button>
 	</Menu>
 {/if}
 {#if quickOpen}
@@ -280,6 +304,12 @@
 	}
 	.gagang:hover::after {
 		background: color-mix(in srgb, var(--accent) 35%, transparent);
+	}
+	/* Ikon Lucide di tombol header panel: ukurannya disamakan dengan ikon expui di sebelahnya. */
+	.aksi :global(.lucide) {
+		width: 14px;
+		height: 14px;
+		stroke-width: 1.5;
 	}
 	.aksi {
 		display: flex;

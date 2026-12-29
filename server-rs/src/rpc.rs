@@ -227,6 +227,14 @@ fn dispatch(app: &App, method: &str, params: Value) -> Result<Value> {
 			ok(json!({ "trashed": files::delete_entry(&app.sandbox(), &PathBuf::from(a.path))? }))
 		}
 
+		// Hapus betulan. Namanya panjang dengan sengaja: tidak ada bendera `permanent: true`
+		// yang bisa salah terkirim dari pemanggil yang mengira ia memakai Recycle Bin.
+		"deleteForever" => {
+			let a: PathArg = arg(params)?;
+			files::delete_forever(&app.sandbox(), &PathBuf::from(a.path))?;
+			ok(json!({ "deleted": true }))
+		}
+
 		"pathExists" => {
 			let a: PathArg = arg(params)?;
 			ok(files::path_exists(&app.sandbox(), &PathBuf::from(a.path))?)

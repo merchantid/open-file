@@ -3,6 +3,9 @@
 import { namaTempatSampah, shortcut } from './platform';
 import { isMarkdown } from './editor/markdown';
 import { basename, dirname, inside, samePath } from './paths';
+import { catat, type Jejak } from './riwayat';
+import { susunUlang } from './editor/tabbar';
+import { bacaSesi, saring, tulisSesi, type SesiTab } from './sesi';
 import { RpcError, call, watchFiles, type DirEntry, type FileChange, type Root, type Settings } from './rpc';
 
 /** Satu berkas yang sedang dibuka di sebuah tab.
@@ -183,12 +186,95 @@ class AppState {
 			this.applyAppearance();
 			// Root yang tidak terlipat langsung dibaca isinya, supaya pohonnya tidak kosong.
 			await Promise.all(roots.filter((r) => !r.collapsed).map((r) => this.openDir(r.path)));
+			await this.pulihkanSesi();
 			this.ready = true;
 		} catch (e) {
 			this.fail(e);
 			this.ready = true;
 		}
 		this.listen();
+	}
+
+	// ---- sesi: keadaan jendela yang diingat browser ini ----
+
+	/** Simpan keadaan sekarang. Dipanggil dari satu efek di halaman, jadi tiap tab yang dibuka,
+	 *  digeser, atau ditutup langsung tercatat — tanpa menaburkan pemanggilan di mana-mana. */
+	simpanSesi(ui: { panelOpen: boolean; panelTab: 'project' | 'search' }) {
+		if (!this.ready) return;
+		tulisSesi({
+			tabs: this.tabs.map((t) => ({
+				path: t.path,
+				isDir: t.isDir,
+				pinned: t.pinned,
+				mode: t.mode
+			})),
+			panes: this.panes.map((p) => ({ paths: [...p.paths], active: p.active })),
+			splitDir: this.splitDir,
+			fokus: Math.max(
+				this.panes.findIndex((p) => p.id === this.focusedPane),
+				0
+			),
+			expanded: Object.keys(this.expanded).filter((k) => this.expanded[k]),
+			selected: this.selected,
+			...ui
+		});
+	}
+
+	/** Buka lagi apa yang terbuka terakhir kali. Berkas yang sudah hilang atau tidak terbaca
+	 *  dilewati diam-diam: sesi yang basi tidak boleh menghalangi aplikasinya terbuka. */
+	private async pulihkanSesi() {
+		const sesi = saring(
+			bacaSesi(),
+			this.roots.map((r) => r.path)
+		);
+		await Promise.all(sesi.expanded.map((d) => this.openDir(d)));
+		await Promise.all(sesi.tabs.map((t) => this.muatTab(t)));
+		if (sesi.panes.length > 0) {
+			this.panes = sesi.panes.map((p, i) => ({ id: i + 1, paths: [...p.paths], active: p.active }));
+			this.nomorPanel = this.panes.length;
+			this.splitDir = sesi.splitDir;
+			this.focusedPane = this.panes[sesi.fokus]?.id ?? this.panes[0].id;
+		}
+		this.selected = sesi.selected;
+		// Berkas yang gagal dibaca meninggalkan jalur tanpa tab; ini yang membereskannya.
+		this.rapikan();
+	}
+
+	private async muatTab(s: SesiTab) {
+		if (this.tabs.some((t) => samePath(t.path, s.path))) return;
+		if (s.isDir) {
+			this.tabs.push({
+				path: s.path,
+				name: basename(s.path),
+				isDir: true,
+				content: '',
+				saved: '',
+				mtimeMs: 0,
+				readOnly: true,
+				eol: '\n',
+				conflict: false,
+				mode: 'code'
+			});
+			return;
+		}
+		try {
+			const doc = await call('readFile', { path: s.path });
+			const { eol, teks } = pisahEol(doc.content);
+			this.tabs.push({
+				path: doc.path,
+				name: doc.name,
+				content: teks,
+				saved: teks,
+				mtimeMs: doc.stat.mtimeMs,
+				readOnly: doc.stat.readOnly,
+				eol,
+				conflict: false,
+				mode: s.mode ?? this.modeAwal(doc.name),
+				pinned: s.pinned
+			});
+		} catch {
+			// Berkasnya sudah tidak ada: tabnya tidak dibuka, jalurnya dibereskan `rapikan`.
+		}
 	}
 
 	private stopListening: (() => void) | null = null;
@@ -286,6 +372,11 @@ class AppState {
 
 	/** Baca ulang satu folder dari disk. */
 	async refreshDir(path: string) {
+		// Kolom folder membaca disk lewat `pathColumns`, bukan lewat `children`, jadi ia tidak
+		// ikut berubah hanya karena cabang pohon dibaca ulang. Satu folder yang isinya mungkin
+		// berubah sudah cukup jadi alasan kolomnya dibaca lagi — termasuk folder yang tidak
+		// pernah dibuka di pohon, yang keluar lebih dulu di baris berikutnya.
+		this.nonceBrowse++;
 		if (!(path in this.children)) return;
 		try {
 			this.children[path] = await call('listDir', { path });
@@ -414,6 +505,69 @@ class AppState {
 		}
 	}
 
+	// ---- riwayat: tombol mundur dan maju di bilah judul ----
+
+	/** Yang pernah dilihat di jendela ini, berurutan, seperti riwayat satu tab browser. */
+	riwayat = $state<Jejak[]>([]);
+	riwayatAt = $state(-1);
+	bisaMundur = $derived(this.riwayatAt > 0);
+	bisaMaju = $derived(this.riwayatAt >= 0 && this.riwayatAt < this.riwayat.length - 1);
+
+	/** Dipanggil dari satu `$effect` di halaman, jadi apa pun yang mengganti apa yang sedang
+	 *  dilihat ikut tercatat: klik tab, buka dari pohon, menyusuri kolom folder, menutup tab,
+	 *  sesi yang dipulihkan — tanpa perlu satu panggilan di tiap tempat itu. */
+	catatRiwayat(path: string | null) {
+		if (!path) return;
+		const isDir = this.tabs.find((t) => samePath(t.path, path))?.isDir ?? false;
+		const { riwayat, at } = catat(this.riwayat, this.riwayatAt, { path, isDir });
+		this.riwayat = riwayat;
+		this.riwayatAt = at;
+	}
+
+	mundur() {
+		this.loncat(this.riwayatAt - 1);
+	}
+
+	maju() {
+		this.loncat(this.riwayatAt + 1);
+	}
+
+	/** Yang tabnya sudah ditutup dibuka lagi, seperti tombol mundur di browser. */
+	private loncat(i: number) {
+		const jejak = this.riwayat[i];
+		if (!jejak) return;
+		this.riwayatAt = i;
+		const ada = this.tabs.find((t) => samePath(t.path, jejak.path));
+		if (ada) {
+			const pane = this.panes.find((p) => p.paths.includes(ada.path));
+			if (pane) this.activate(pane.id, ada.path);
+			else this.activePath = ada.path;
+			return;
+		}
+		// Tab folder berganti jalur saat kolomnya disusuri, jadi folder yang tadi dilihat tidak
+		// punya tab lagi: bawa tab folder yang sedang terbuka kembali ke sana, bukan membuka tab
+		// kedua — itu yang dilakukan tombol mundur browser pada tabnya sendiri.
+		const kini = this.active;
+		if (!jejak.isDir) void this.openFile(jejak.path);
+		else if (kini?.isDir) this.openInFolderTab(kini.path, jejak.path);
+		else this.openFolder(jejak.path);
+	}
+
+	/** Dibaca `FolderBrowser`: dinaikkan untuk memaksa kolomnya dibaca ulang dari disk. */
+	nonceBrowse = $state(0);
+
+	/** Tombol muat ulang: baca lagi dari disk apa yang sedang dilihat, berkas maupun folder. */
+	async reloadActive() {
+		const t = this.active;
+		if (!t) return;
+		if (!t.isDir) {
+			await this.revert(t.path);
+			return;
+		}
+		await this.refreshDir(t.path);
+		this.nonceBrowse++;
+	}
+
 	/** Tab sebuah panel, sebagai berkasnya. */
 	tabsOf(pane: Pane): Tab[] {
 		return pane.paths
@@ -427,6 +581,20 @@ class AppState {
 		if (!pane || !pane.paths.includes(path)) return;
 		this.focusedPane = paneId;
 		pane.active = path;
+	}
+
+	/** Tab yang diseret dijatuhkan: digeser di dalam panelnya sendiri, atau pindah ke panel
+	 *  lain. `sebelum` adalah tab yang akan berada di kanannya, `null` berarti paling kanan. */
+	dropTab(path: string, dariId: number, keId: number, sebelum: string | null) {
+		const dari = this.panes.find((p) => p.id === dariId);
+		const ke = this.panes.find((p) => p.id === keId);
+		if (!dari || !ke || !dari.paths.includes(path)) return;
+		if (dari !== ke) this.lepas(dari, new Set([path]));
+		ke.paths = susunUlang(ke.paths, path, sebelum);
+		ke.active = path;
+		this.focusedPane = ke.id;
+		// Panel asal bisa jadi kosong setelah tab terakhirnya pergi.
+		this.rapikan();
 	}
 
 	/** Tutup satu tab di sebuah panel (bawaan: panel yang sedang dipakai). */
@@ -649,7 +817,44 @@ class AppState {
 		}
 	}
 
-	// ---- membuat, mengganti nama, membuang ----
+	// ---- membuat, mengganti nama, menyalin, membuang ----
+
+	/** Papan klip berkas: Cut/Copy menaruhnya di sini, Paste di folder mana pun mengambilnya.
+	 *  Isinya jalur, bukan isi berkas — yang dipindahkan tetap disk yang mengerjakan. */
+	clip = $state<{ path: string; isDir: boolean; cut: boolean } | null>(null);
+
+	/** Satu pintu untuk salin, pindah, duplikat, dan tempel: servernya memakai panggilan yang
+	 *  sama, dan tiga perbedaannya hanya folder tujuan dan `copy`. */
+	async pindah(path: string, dir: string, copy: boolean, isDir = false) {
+		const asal = dirname(path);
+		try {
+			const { path: baru } = await call('moveEntry', { path, dir, copy });
+			if (!copy) this.retarget(path, baru, isDir);
+			await this.refreshDir(asal);
+			if (!samePath(asal, dir)) await this.refreshDir(dir);
+			this.selected = baru;
+			this.say(copy ? `${basename(baru)} dibuat` : `${basename(baru)} dipindah ke ${basename(dir)}`);
+			return baru;
+		} catch (e) {
+			this.fail(e);
+			return null;
+		}
+	}
+
+	/** Salinan di sebelahnya. Nama bentroknya diberi nomor oleh server, seperti "New file". */
+	duplicate(path: string, isDir = false) {
+		return this.pindah(path, dirname(path), true, isDir);
+	}
+
+	/** Tempel yang dipotong = pindah; yang disalin = salin. Yang dipotong hilang dari papan
+	 *  klip setelah ditempel sekali, karena jalurnya sudah tidak ada lagi. */
+	async paste(dir: string) {
+		const c = this.clip;
+		if (!c) return null;
+		const baru = await this.pindah(c.path, dir, !c.cut, c.isDir);
+		if (baru && c.cut) this.clip = null;
+		return baru;
+	}
 
 	async rpcCreateFile(dir: string, name: string) {
 		const doc = await call('createFile', { dir, name, content: '' }).catch((e) => {
@@ -722,9 +927,19 @@ class AppState {
 		}
 	}
 
+	/** Hapus betulan, tanpa Recycle Bin. Jalannya sama dengan `trash` — tab yang masih kotor
+	 *  tetap menolak, tab yang bersih tetap ditutup — hanya panggilan terakhirnya yang beda. */
+	hapusPermanen(path: string) {
+		return this.buang(path, true);
+	}
+
 	/** Ke Recycle Bin / Trash. Berkas yang masih punya ketikan belum tersimpan ditolak di sini, bukan
 	 *  dibuang lalu disesali. */
-	async trash(path: string) {
+	trash(path: string) {
+		return this.buang(path, false);
+	}
+
+	private async buang(path: string, permanen: boolean) {
 		const t = this.tabs.find((x) => samePath(x.path, path));
 		if (t && this.isDirty(t)) {
 			this.say(`${t.name} belum disimpan. Simpan atau urungkan dulu.`, 'error');
@@ -732,7 +947,7 @@ class AppState {
 		}
 		const dir = dirname(path);
 		try {
-			await call('deleteFile', { path });
+			await call(permanen ? 'deleteForever' : 'deleteFile', { path });
 			if (t) this.tabs = this.tabs.filter((x) => x !== t);
 			// Tab dari dalam folder yang dibuang ikut ditutup kalau bersih.
 			this.tabs = this.tabs.filter(
@@ -741,7 +956,7 @@ class AppState {
 			this.rapikan();
 			if (samePath(this.selected ?? '', path)) this.selected = null;
 			await this.refreshDir(dir);
-			this.say(`Dibuang ke ${namaTempatSampah}`);
+			this.say(permanen ? `${basename(path)} dihapus permanen` : `Dibuang ke ${namaTempatSampah}`);
 		} catch (e) {
 			this.fail(e);
 		}

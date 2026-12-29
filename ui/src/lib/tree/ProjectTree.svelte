@@ -2,6 +2,17 @@
      tinggi baris --h-row, sorotan membulat --radius-row, chevron di kiri folder. -->
 <script lang="ts">
 	import Icon from '$lib/ui/Icon.svelte';
+	import MenuEntri from '$lib/entri/MenuEntri.svelte';
+	import {
+		berkasBaru,
+		folderBaru,
+		gantiNama,
+		hapus,
+		hapusPermanen,
+		type Entri,
+		type Tanya
+	} from '$lib/entri/aksi';
+	import Rangka from '$lib/ui/Rangka.svelte';
 	import FileIcon from '$lib/ui/FileIcon.svelte';
 	import { app } from '$lib/store.svelte';
 	import { basename, dirname, looksEditable, samePath } from '$lib/paths';
@@ -21,6 +32,8 @@
 	let list = $state<HTMLElement>();
 	let menu = $state<{ row: Row; x: number; y: number } | null>(null);
 
+	/** Klik dua kali, atau Enter: yang benar-benar membuka sesuatu. Klik satu kali hanya memilih
+	 *  barisnya — berkas tidak terbuka hanya karena mata Anda lewat di atasnya. */
 	function activate(row: Row) {
 		app.selected = row.path;
 		if (row.isDir) {
@@ -54,10 +67,11 @@
 			activate(row);
 		} else if (e.key === 'Delete' || (isMac && e.key === 'Backspace')) {
 			e.preventDefault();
-			void hapus(row);
+			// Shift menandai "tanpa Recycle Bin", kebiasaan yang sama dengan File Explorer.
+			void (e.shiftKey ? hapusPermanen : hapus)(entri(row), tanya);
 		} else if (e.key === 'F2') {
 			e.preventDefault();
-			void gantiNama(row);
+			void gantiNama(entri(row), tanya);
 		}
 	}
 
@@ -67,61 +81,18 @@
 
 	// ---- aksi ----
 
-	/** Folder tujuan untuk "berkas baru": folder itu sendiri, atau folder induk sebuah berkas. */
-	function targetDir(row: Row): string {
-		return row.isDir ? row.path : dirname(row.path);
-	}
+	/** Dialog milik halaman, diteruskan ke aksi bersama. */
+	const tanya: Tanya = { prompt: onprompt, confirm: onconfirm };
 
-	async function berkasBaru(row: Row) {
-		const dir = targetDir(row);
-		const name = await onprompt({ title: 'New file', label: `Di dalam ${basename(dir)}`, value: 'catatan.md', ok: 'Create' });
-		if (!name) return;
-		try {
-			const doc = await app.rpcCreateFile(dir, name);
-			await app.openDir(dir);
-			await app.refreshDir(dir);
-			await app.openFile(doc.path);
-		} catch {
-			/* pesannya sudah dimunculkan store */
-		}
-	}
-
-	async function folderBaru(row: Row) {
-		const dir = targetDir(row);
-		const name = await onprompt({ title: 'New folder', label: `Di dalam ${basename(dir)}`, value: 'folder-baru', ok: 'Create' });
-		if (!name) return;
-		await app.rpcCreateFolder(dir, name);
-		await app.openDir(dir);
-		await app.refreshDir(dir);
-	}
-
-	async function gantiNama(row: Row) {
-		if (row.kind === 'root') {
-			app.say('Nama folder utama diganti lewat File Explorer, bukan dari sini.');
-			return;
-		}
-		const name = await onprompt({ title: 'Rename', label: row.name, value: row.name, ok: 'Rename' });
-		if (!name || name === row.name) return;
-		await app.rename(row.path, name);
-	}
-
-	async function hapus(row: Row) {
-		if (row.kind === 'root') {
-			if (await onconfirm({ title: 'Close folder', body: `Tutup "${row.name}" dari daftar? Tidak ada berkas yang dihapus.`, ok: 'Close' })) {
-				await app.removeRoot(row.rootId!);
-			}
-			return;
-		}
-		const apa = row.isDir ? 'folder' : 'berkas';
-		if (
-			await onconfirm({
-				title: `Move to ${namaTempatSampah}`,
-				body: `Pindahkan ${apa} "${row.name}" ke ${namaTempatSampah}? Masih bisa dikembalikan dari sana.`,
-				ok: 'Move'
-			})
-		) {
-			await app.trash(row.path);
-		}
+	/** Baris pohon sebagai entri biasa: yang membedakan baris root hanyalah `rootId`. */
+	function entri(row: Row): Entri {
+		return {
+			path: row.path,
+			name: row.name,
+			isDir: row.isDir,
+			rootId: row.kind === 'root' ? row.rootId : undefined,
+			pinned: row.pinned
+		};
 	}
 
 	function openMenu(e: MouseEvent, row: Row) {
@@ -133,7 +104,11 @@
 
 <svelte:window onclick={() => (menu = null)} />
 
-{#if app.roots.length === 0}
+{#if !app.ready}
+	<div class="muat" role="status" aria-label="Memuat folder">
+		<Rangka lebar={['62%', '78%', '54%', '70%', '46%', '66%', '58%', '74%']} />
+	</div>
+{:else if app.roots.length === 0}
 	<div class="kosong">
 		<p>Belum ada folder yang dibuka.</p>
 		<p class="muted">
@@ -167,9 +142,9 @@
 					tabindex="-1"
 					style:padding-left="{6 + row.depth * 14}px"
 					title={row.path}
-					onclick={() => activate(row)}
+					onclick={() => (row.isDir ? activate(row) : (app.selected = row.path))}
 					oncontextmenu={(e) => openMenu(e, row)}
-					ondblclick={() => !row.isDir && app.openFile(row.path)}
+					ondblclick={() => activate(row)}
 				>
 					{#if row.isDir}
 						<Icon name={row.open ? 'chevronDown' : 'chevronRight'} size={12} />
@@ -206,35 +181,7 @@
 {/if}
 
 {#if menu}
-	<div class="menu" style:left="{menu.x}px" style:top="{menu.y}px" role="menu">
-		{#if menu.row.isDir}
-			<button role="menuitem" onclick={() => menu && berkasBaru(menu.row)}>New file…</button>
-			<button role="menuitem" onclick={() => menu && folderBaru(menu.row)}>New folder…</button>
-			<hr />
-		{:else}
-			<button role="menuitem" onclick={() => menu && app.openFile(menu.row.path)}>Open</button>
-			<button role="menuitem" onclick={() => menu && berkasBaru(menu.row)}>New file here…</button>
-			<hr />
-		{/if}
-		<button role="menuitem" onclick={() => menu && navigator.clipboard.writeText(menu.row.path)}>
-			Copy path
-		</button>
-		{#if menu.row.kind === 'entry'}
-			<button role="menuitem" onclick={() => menu && gantiNama(menu.row)}>Rename…</button>
-		{/if}
-		{#if menu.row.kind === 'root'}
-			<button role="menuitem" onclick={() => menu && app.setPinned(menu.row.rootId!, !menu.row.pinned)}>
-				{menu.row.pinned ? 'Unpin' : 'Pin to top'}
-			</button>
-		{/if}
-		<button role="menuitem" onclick={() => menu && app.refreshDir(targetDir(menu.row))}>
-			Reload
-		</button>
-		<hr />
-		<button role="menuitem" class="bahaya" onclick={() => menu && hapus(menu.row)}>
-			{menu.row.kind === 'root' ? 'Close folder' : `Move to ${namaTempatSampah}`}
-		</button>
-	</div>
+	<MenuEntri entri={entri(menu.row)} x={menu.x} y={menu.y} {tanya} onclose={() => (menu = null)} />
 {/if}
 
 <style>
@@ -285,6 +232,9 @@
 		color: var(--fg-muted);
 	}
 
+	.muat {
+		padding: var(--space-3) 12px;
+	}
 	.kosong {
 		padding: var(--space-4) 12px;
 		font-size: var(--fs-ui);
@@ -302,38 +252,4 @@
 		text-decoration: underline;
 	}
 
-	.menu {
-		position: fixed;
-		z-index: var(--z-popup);
-		min-width: 190px;
-		padding: var(--space-1);
-		border-radius: var(--radius-popup);
-		background: var(--bg-popup);
-		box-shadow:
-			0 0 0 1px var(--border-popup),
-			0 8px 28px #0005;
-	}
-	.menu button {
-		display: block;
-		width: 100%;
-		height: var(--h-list-row);
-		padding: 0 var(--space-2);
-		border-radius: var(--radius-row);
-		text-align: left;
-		font-size: var(--fs-ui);
-		color: var(--fg);
-	}
-	.menu button:hover {
-		background: var(--bg-selected);
-		color: var(--fg-strong);
-	}
-	.menu .bahaya:hover {
-		background: var(--error, #d8504a);
-		color: #fff;
-	}
-	.menu hr {
-		margin: var(--space-1) var(--space-2);
-		border: 0;
-		border-top: 1px solid var(--border-popup);
-	}
 </style>

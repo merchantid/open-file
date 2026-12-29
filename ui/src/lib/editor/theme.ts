@@ -44,6 +44,11 @@ const look = EditorView.theme({
 		color: 'var(--fg-line-number-current)'
 	},
 	'.cm-activeLine': { backgroundColor: 'var(--bg-current-line)' },
+	// Sorotan baris kursor digambar di dalam `.cm-content`, sedangkan seleksi digambar di
+	// lapisan di belakangnya — jadi di baris tempat kursor berada, seleksi tertutup rapat dan
+	// orang tidak bisa melihat apa yang sedang ia blok. Baris kursor mengalah saat ada seleksi,
+	// seperti di IDEA: yang sedang dipilih selalu lebih penting daripada "Anda sedang di sini".
+	'&.ada-seleksi .cm-activeLine': { backgroundColor: 'transparent' },
 
 	// Seleksi: `::selection` saja tidak cukup — CodeMirror menggambar lapisannya sendiri.
 	'.cm-selectionBackground, &.cm-focused .cm-selectionBackground, ::selection': {
@@ -76,12 +81,100 @@ const look = EditorView.theme({
 		color: 'var(--fg)',
 		borderColor: 'var(--border)'
 	},
-	'.cm-panel input, .cm-panel button': {
+	// Panel cari (Ctrl+F) dibuat CodeMirror sebagai DOM biasa, jadi tidak bisa memakai komponen
+	// shadcn-svelte yang ada di `$lib/components/ui`. Tampilannya ditiru di sini lewat token
+	// shadcn yang sudah dipetakan di `styles/shadcn.css`: tinggi 32px, sudut `--radius`, garis
+	// `--input`, cincin fokus `--ring`. Gradien tombol bawaan CodeMirror dimatikan — gradien
+	// terang itulah yang membuat teks tombol nyaris hilang di tema gelap.
+	'.cm-panel.cm-search': {
+		padding: '8px 10px 10px',
+		fontSize: 'var(--fs-ui)',
+		fontFamily: 'var(--font-ui, inherit)',
+		// Tetap aliran baris biasa: pemisah baris Find/Replace di panel ini adalah `<br>`, dan
+		// `<br>` tidak membentuk kotak di dalam flex — barisnya akan menyatu kalau dipaksa flex.
+		'& input, & button, & label': { margin: '0 6px 6px 0', verticalAlign: 'middle' },
+		'& br': { lineHeight: '0' }
+	},
+	'.cm-panel.cm-search .cm-textfield': {
+		height: '32px',
+		minWidth: '220px',
+		padding: '0 10px',
 		font: 'inherit',
 		color: 'var(--fg-strong)',
 		backgroundColor: 'var(--bg-input)',
-		border: '1px solid var(--border-button)',
-		borderRadius: 'var(--radius-control)'
+		border: '1px solid var(--input)',
+		borderRadius: 'var(--radius)',
+		outline: 'none',
+		transition: 'border-color .12s, box-shadow .12s'
+	},
+	'.cm-panel.cm-search .cm-textfield:focus': {
+		borderColor: 'var(--ring)',
+		boxShadow: '0 0 0 3px color-mix(in srgb, var(--ring) 40%, transparent)'
+	},
+	'.cm-panel.cm-search .cm-button': {
+		height: '32px',
+		padding: '0 12px',
+		font: 'inherit',
+		fontWeight: '500',
+		color: 'var(--fg-strong)',
+		backgroundColor: 'transparent',
+		backgroundImage: 'none',
+		border: '1px solid var(--input)',
+		borderRadius: 'var(--radius)',
+		cursor: 'pointer',
+		transition: 'background-color .12s'
+	},
+	'.cm-panel.cm-search .cm-button:hover': { backgroundColor: 'var(--muted)' },
+	'.cm-panel.cm-search .cm-button:active': {
+		backgroundImage: 'none',
+		transform: 'translateY(1px)'
+	},
+	'.cm-panel.cm-search label': {
+		display: 'inline-flex',
+		alignItems: 'center',
+		gap: '6px',
+		fontSize: 'var(--fs-ui)',
+		color: 'var(--muted-foreground)',
+		cursor: 'pointer'
+	},
+	'.cm-panel.cm-search input[type=checkbox]': {
+		appearance: 'none',
+		width: '16px',
+		height: '16px',
+		margin: '0',
+		border: '1px solid var(--input)',
+		borderRadius: '4px',
+		backgroundColor: 'transparent',
+		cursor: 'pointer'
+	},
+	'.cm-panel.cm-search input[type=checkbox]:checked': {
+		backgroundColor: 'var(--primary)',
+		borderColor: 'var(--primary)',
+		backgroundImage:
+			"url('data:image/svg+xml,<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"white\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg>')",
+		backgroundSize: '12px',
+		backgroundPosition: 'center',
+		backgroundRepeat: 'no-repeat'
+	},
+	'.cm-panel.cm-search input[type=checkbox]:focus-visible': {
+		outline: 'none',
+		boxShadow: '0 0 0 3px color-mix(in srgb, var(--ring) 40%, transparent)'
+	},
+	'.cm-panel.cm-search [name=close]': {
+		top: '8px',
+		right: '8px',
+		width: '24px',
+		height: '24px',
+		fontSize: '16px',
+		lineHeight: '1',
+		color: 'var(--muted-foreground)',
+		backgroundColor: 'transparent',
+		borderRadius: 'var(--radius-sm, 4px)',
+		cursor: 'pointer'
+	},
+	'.cm-panel.cm-search [name=close]:hover': {
+		backgroundColor: 'var(--muted)',
+		color: 'var(--fg-strong)'
 	},
 
 	// Pelengkapan otomatis mengikuti permukaan popup.
@@ -125,4 +218,10 @@ const syntax = HighlightStyle.define([
 	{ tag: t.list, color: 'var(--syn-punct)' }
 ]);
 
-export const openIdeaLook: Extension = [look, syntaxHighlighting(syntax)];
+/** Menandai editor yang seleksinya tidak kosong, supaya CSS di atas bisa menyurutkan sorotan
+ *  baris kursor. Dihitung dari `selection` saja — tidak ada plugin dan tidak ada dekorasi. */
+const tandaSeleksi = EditorView.editorAttributes.compute(['selection'], (state) =>
+	({ class: state.selection.ranges.some((r) => !r.empty) ? 'ada-seleksi' : '' })
+);
+
+export const openIdeaLook: Extension = [look, syntaxHighlighting(syntax), tandaSeleksi];

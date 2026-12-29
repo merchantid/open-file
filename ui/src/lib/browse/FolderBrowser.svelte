@@ -7,6 +7,8 @@
      Esc menutup tabnya seperti menutup berkas. -->
 <script lang="ts">
 	import Columns from './Columns.svelte';
+	import MenuEntri from '$lib/entri/MenuEntri.svelte';
+	import type { Entri as EntriAksi, Tanya } from '$lib/entri/aksi';
 	import { entri, type Entri } from './kolom';
 	import { call, type Column } from '$lib/rpc';
 	import { basename, dirname, inside, samePath, sep } from '$lib/paths';
@@ -14,9 +16,14 @@
 
 	let {
 		dir,
+		tanya,
 		onnavigate,
 		onclose
-	}: { dir: string; onnavigate: (ke: string) => void; onclose: () => void } = $props();
+	}: { dir: string; tanya: Tanya; onnavigate: (ke: string) => void; onclose: () => void } =
+		$props();
+
+	/** Menu konteks baris kolom — yang sama persis dengan menu di pohon Project. */
+	let menu = $state<{ entri: EntriAksi; x: number; y: number } | null>(null);
 
 	let kolom = $state<Column[]>([]);
 	let at = $state(-1);
@@ -33,6 +40,8 @@
 
 	$effect(() => {
 		const tujuan = dir;
+		// Tombol muat ulang di bilah judul: kolomnya ikut dibaca lagi dari disk.
+		void app.nonceBrowse;
 		void (async () => {
 			const saya = ++nomor;
 			try {
@@ -72,6 +81,9 @@
 	}
 
 	function keydown(ev: KeyboardEvent) {
+		// Esc saat menu konteks terbuka hanya menutup menunya; menutup tab sekalian akan
+		// membuang dua hal dengan satu tekan.
+		if (menu) return;
 		const rows = entri(baris);
 		if (ev.key === 'ArrowDown') {
 			ev.preventDefault();
@@ -103,19 +115,31 @@
 		{kolom}
 		{at}
 		onhover={(i) => (at = i)}
-		onpick={(e) => void buka(e)}
+		onpick={(e) => e.dir && masuk(e.path)}
+		ondouble={(e) => void buka(e)}
+		oncontext={(e, ev) => {
+			ev.preventDefault();
+			menu = { entri: { path: e.path, name: e.name, isDir: e.dir }, x: ev.clientX, y: ev.clientY };
+		}}
 	/>
+
+	{#if menu}
+		<MenuEntri entri={menu.entri} x={menu.x} y={menu.y} {tanya} onclose={() => (menu = null)} />
+	{/if}
 
 	<div class="kaki muted">
 	<span class="ellipsis" title={dir}>{dir}</span>
 		<span class="spacer"></span>
-		<span>⏎ open · ← → move · Esc tutup</span>
+		<span>klik 2× / ⏎ open · ← → move · Esc tutup</span>
 	</div>
 </div>
 
 <style>
 	.browse {
 		flex: 1;
+		/* Garis yang memisahkannya dari bilah tab di atasnya — tanpa ini kolomnya terbaca
+		   sebagai lanjutan tab, bukan sebagai isi tab. */
+		border-top: 1px solid var(--border-popup);
 		min-height: 0;
 		min-width: 0;
 		display: flex;

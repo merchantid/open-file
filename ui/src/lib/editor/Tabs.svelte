@@ -9,11 +9,39 @@
 <script lang="ts">
 	import FileIcon from '$lib/ui/FileIcon.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
+	// Ikon butir menu: Lucide, seperti dropdown lain. Ukuran & warnanya diatur di Menu.svelte.
+	import ArrowLeftToLine from '@lucide/svelte/icons/arrow-left-to-line';
+	import ArrowRightToLine from '@lucide/svelte/icons/arrow-right-to-line';
+	import Ban from '@lucide/svelte/icons/ban';
+	import Check from '@lucide/svelte/icons/check';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import CircleX from '@lucide/svelte/icons/circle-x';
+	import ClipboardCopy from '@lucide/svelte/icons/clipboard-copy';
+	import Code from '@lucide/svelte/icons/code';
+	import Columns2 from '@lucide/svelte/icons/columns-2';
+	import Copy from '@lucide/svelte/icons/copy';
+	import Crosshair from '@lucide/svelte/icons/crosshair';
+	import Download from '@lucide/svelte/icons/download';
+	import Eye from '@lucide/svelte/icons/eye';
+	import FileCheck from '@lucide/svelte/icons/file-check';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import History from '@lucide/svelte/icons/history';
+	import ListX from '@lucide/svelte/icons/list-x';
+	import MoveDown from '@lucide/svelte/icons/move-down';
+	import MoveRight from '@lucide/svelte/icons/move-right';
+	import Palette from '@lucide/svelte/icons/palette';
+	import Pencil from '@lucide/svelte/icons/pencil';
+	import Pin from '@lucide/svelte/icons/pin';
+	import PinOff from '@lucide/svelte/icons/pin-off';
+	import Printer from '@lucide/svelte/icons/printer';
+	import Rows2 from '@lucide/svelte/icons/rows-2';
+	import X from '@lucide/svelte/icons/x';
 	import Kbd from '$lib/ui/Kbd.svelte';
 	import Menu from '$lib/ui/Menu.svelte';
 	import { app, FILE_COLORS, type Pane, type Tab } from '$lib/store.svelte';
 	import { downloadText } from './doc/api';
 	import { isMarkdown } from './markdown';
+	import { diLuar, JENIS_TAB } from './tabbar';
 
 	let { pane }: { pane: Pane } = $props();
 
@@ -62,6 +90,93 @@
 
 	let menuMode = $state<DOMRect | null>(null);
 
+	// ---- tab yang tidak muat ----
+
+	// Bilahnya bisa digulir, tapi tab yang tergulir keluar sama saja dengan tab yang hilang:
+	// tombol di ujung bilah menyebut nama-namanya, seperti daftar tab tersembunyi di IDEA.
+	let strip = $state<HTMLElement>();
+	let sembunyi = $state<Tab[]>([]);
+	let menuLebih = $state<DOMRect | null>(null);
+
+	function ukur() {
+		if (!strip) return;
+		// Diukur terhadap kotak bilahnya sendiri: `offsetLeft` dihitung dari leluhur berposisi
+		// yang entah yang mana, dan bilah ini bukan salah satunya.
+		const bilah = strip.getBoundingClientRect();
+		const anak = [...strip.children] as HTMLElement[];
+		sembunyi = diLuar(
+			anak.map((el) => {
+				const r = el.getBoundingClientRect();
+				return { kiri: r.left - bilah.left, lebar: r.width };
+			}),
+			0,
+			strip.clientWidth
+		)
+			.map((i) => tabs[i])
+			.filter((t) => !!t);
+	}
+
+	// Tab datang dan pergi, namanya berubah saat tab folder berpindah: ukur ulang sesudahnya.
+	$effect(() => {
+		void tabs.map((t) => t.name).join('|');
+		ukur();
+	});
+
+	// Panel menyempit karena split atau sidebar: lebarnya berubah tanpa tabnya berubah.
+	$effect(() => {
+		if (!strip) return;
+		const ro = new ResizeObserver(() => ukur());
+		ro.observe(strip);
+		return () => ro.disconnect();
+	});
+
+	// ---- seret untuk menyusun ulang ----
+
+	// Garis sisip: jalur tab yang akan berada di kanan tab yang dijatuhkan, `null` berarti paling
+	// kanan, `undefined` berarti tidak ada yang sedang diseret ke sini.
+	let garis = $state<string | null | undefined>(undefined);
+
+	/** Tempat jatuh di bawah kursor: tab yang separuh kirinya sudah terlewati menentukan
+	 *  posisinya, dan ruang kosong di kanan berarti paling belakang. */
+	function posisi(e: DragEvent): string | null {
+		const anak = [...(strip?.children ?? [])] as HTMLElement[];
+		for (const [i, el] of anak.entries()) {
+			const r = el.getBoundingClientRect();
+			if (e.clientX < r.left + r.width / 2) return tabs[i]?.path ?? null;
+		}
+		return null;
+	}
+
+	function diAtas(e: DragEvent) {
+		// Hanya tab yang diterima; isi `dataTransfer` sendiri baru bisa dibaca saat dijatuhkan.
+		if (!e.dataTransfer?.types.includes(JENIS_TAB)) return;
+		e.preventDefault();
+		e.dataTransfer.dropEffect = 'move';
+		garis = posisi(e);
+	}
+
+	function jatuh(e: DragEvent) {
+		const data = e.dataTransfer?.getData(JENIS_TAB);
+		const ke = posisi(e);
+		garis = undefined;
+		if (!data) return;
+		e.preventDefault();
+		const { path, pane: dari } = JSON.parse(data) as { path: string; pane: number };
+		app.dropTab(path, dari, pane.id, ke);
+	}
+
+	// Tab yang aktif tidak boleh tersembunyi: memilihnya dari daftar, atau membuka berkasnya dari
+	// pohon, menggeser bilahnya sampai tabnya kelihatan.
+	$effect(() => {
+		const path = pane.active;
+		const i = tabs.findIndex((t) => t.path === path);
+		if (i < 0) return;
+		(strip?.children[i] as HTMLElement | undefined)?.scrollIntoView({
+			inline: 'nearest',
+			block: 'nearest'
+		});
+	});
+
 	function bukaMode(e: MouseEvent) {
 		e.stopPropagation();
 		menu = null;
@@ -79,10 +194,31 @@
 </script>
 
 <div class={['bar', { redup }]}>
-	<div class="tabs" role="tablist" aria-label="Open files">
+	<div
+		class={['tabs', { menyeret: garis !== undefined }]}
+		role="tablist"
+		aria-label="Open files"
+		tabindex="-1"
+		bind:this={strip}
+		onscroll={ukur}
+		ondragover={diAtas}
+		ondrop={jatuh}
+		ondragleave={(e) => {
+			if (!strip?.contains(e.relatedTarget as Node)) garis = undefined;
+		}}
+	>
 		{#each tabs as t (t.path)}
 			<div
-				class={['tab', { on: t.path === pane.active, warna: !!app.fileColors[t.path] }]}
+				class={[
+					'tab',
+					{ on: t.path === pane.active, warna: !!app.fileColors[t.path], sisip: garis === t.path }
+				]}
+				draggable="true"
+				ondragstart={(e) => {
+					e.dataTransfer?.setData(JENIS_TAB, JSON.stringify({ path: t.path, pane: pane.id }));
+					if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+				}}
+				ondragend={() => (garis = undefined)}
 				style:--tab-tint={app.fileColors[t.path]
 					? `var(--file-color-${app.fileColors[t.path]})`
 					: undefined}
@@ -135,7 +271,27 @@
 				{/if}
 			</div>
 		{/each}
+		{#if garis === null}
+			<span class="ujung"></span>
+		{/if}
 	</div>
+	{#if sembunyi.length > 0}
+		<button
+			class="more"
+			title="{sembunyi.length} tab lagi"
+			aria-label="{sembunyi.length} tab lagi"
+			aria-haspopup="menu"
+			aria-expanded={!!menuLebih}
+			onclick={(e) => {
+				e.stopPropagation();
+				menu = null;
+				menuMode = null;
+				menuLebih = menuLebih ? null : (e.currentTarget as HTMLElement).getBoundingClientRect();
+			}}
+		>
+			<Icon name="chevronDown" size={12} />
+		</button>
+	{/if}
 	{#if aktif && !aktif.isDir && isMarkdown(aktif.name)}
 		<!-- Yang terlihat hanya ikon mode yang sedang dipakai; pilihannya ada di menu turunnya. -->
 		<button
@@ -171,6 +327,32 @@
 	</button>
 </div>
 
+{#if menuLebih}
+	<Menu anchor={menuLebih} align="right" onclose={() => (menuLebih = null)}>
+		{#each sembunyi as t (t.path)}
+			<!-- Tombol tutupnya berdiri sendiri di samping butirnya: tombol di dalam tombol bukan
+			     HTML yang sah, dan pembaca layar pun jadi punya dua sasaran yang jelas. -->
+			<div class="lebih">
+				<button role="menuitem" onclick={() => app.activate(pane.id, t.path)}>
+					{#if t.isDir}<Icon name="folder" />{:else}<FileIcon nama={t.name} />{/if}
+					<span>{t.name}</span>
+				</button>
+				<button
+					class="tutup"
+					title="Close"
+					aria-label="Close {t.name}"
+					onclick={(e) => {
+						e.stopPropagation();
+						app.closeTab(t.path, pane.id);
+					}}
+				>
+					<X />
+				</button>
+			</div>
+		{/each}
+	</Menu>
+{/if}
+
 {#if menuMode && aktif}
 	{@render isiMode(aktif, menuMode)}
 {/if}
@@ -183,8 +365,8 @@
 			title="Edit berkasnya sebagai teks markdown"
 			onclick={() => app.setMode(t.path, 'code')}
 		>
-			<Icon name="code" /><span>Code</span>
-			{#if !builder}<Icon name="check" size={12} />{/if}
+			<Code /><span>Code</span>
+			{#if !builder}<Check />{/if}
 		</button>
 		<button
 			role="menuitemradio"
@@ -195,8 +377,8 @@
 				: 'Edit berkasnya sebagai dokumen'}
 			onclick={() => app.setMode(t.path, 'builder')}
 		>
-			<Icon name="pencil" /><span>Builder</span>
-			{#if builder}<Icon name="check" size={12} />{/if}
+			<FileText /><span>Builder</span>
+			{#if builder}<Check />{/if}
 		</button>
 	</Menu>
 {/snippet}
@@ -209,22 +391,22 @@
 	{#if menu}
 		<Menu anchor={menu.anchor} {align} onclose={() => (menu = null)}>
 			<button role="menuitem" onclick={() => app.closeTab(t.path, pane.id)}>
-				<span>Close</span><Kbd keys="Ctrl+W" />
+				<X /><span>Close</span><Kbd keys="Ctrl+W" />
 			</button>
 			<button role="menuitem" disabled={lain.length === 0} onclick={() => tutup(lain)}>
-				<span>Close Other Tabs</span>
+				<ListX /><span>Close Other Tabs</span>
 			</button>
 			<button role="menuitem" disabled={semua.length === 0} onclick={() => tutup(semua)}>
-				<span>Close All Tabs</span>
+				<CircleX /><span>Close All Tabs</span>
 			</button>
 			<button role="menuitem" disabled={bersih.length === 0} onclick={() => tutup(bersih)}>
-				<span>Close Unmodified Tabs</span>
+				<FileCheck /><span>Close Unmodified Tabs</span>
 			</button>
 			<button role="menuitem" disabled={kiri.length === 0} onclick={() => tutup(kiri)}>
-				<span>Close Tabs to the Left</span>
+				<ArrowLeftToLine /><span>Close Tabs to the Left</span>
 			</button>
 			<button role="menuitem" disabled={kanan.length === 0} onclick={() => tutup(kanan)}>
-				<span>Close Tabs to the Right</span>
+				<ArrowRightToLine /><span>Close Tabs to the Right</span>
 			</button>
 			<hr />
 			<!-- Submenu: terbuka saat butirnya disorot atau difokus. Menu yang menempel di tepi
@@ -232,41 +414,41 @@
 			<div class={['anak', { kekiri: align === 'right' }]}>
 				<!-- Mengeklik butir induk tidak menutup menu; ia hanya pintu ke submenunya. -->
 				<button role="menuitem" aria-haspopup="menu" onclick={(e) => e.stopPropagation()}>
-					<span>File Color</span><Icon name="chevronRight" size={12} />
+					<Palette /><span>File Color</span><ChevronRight />
 				</button>
 				<div class="submenu" role="menu">
 					{#each FILE_COLORS as w (w)}
 						<button role="menuitemradio" aria-checked={app.fileColors[t.path] === w} onclick={() => app.setFileColor(t.path, w)}>
 							<span>{namaWarna(w)}</span>
-							{#if app.fileColors[t.path] === w}<Icon name="check" size={12} />{/if}
+							{#if app.fileColors[t.path] === w}<Check />{/if}
 							<i class="contoh" style:background="var(--file-color-{w})"></i>
 						</button>
 					{/each}
 					<hr />
 					<button role="menuitem" disabled={!app.fileColors[t.path]} onclick={() => app.setFileColor(t.path, null)}>
-						<span>No Color</span>
+						<Ban /><span>No Color</span>
 					</button>
 				</div>
 			</div>
 			<hr />
 			<button role="menuitem" onclick={() => navigator.clipboard.writeText(t.path)}>
-				<span>Copy Path</span>
+				<Copy /><span>Copy Path</span>
 			</button>
 			<button role="menuitem" onclick={() => app.revealPath(t.path)}>
-				<span>Select in Project</span>
+				<Crosshair /><span>Select in Project</span>
 			</button>
 			<hr />
 			<button role="menuitem" onclick={() => app.split('row', t.path, pane.id)}>
-				<span>Split Right</span><Icon name="splitRight" />
+				<Columns2 /><span>Split Right</span>
 			</button>
 			<button role="menuitem" disabled={tabs.length < 2} onclick={() => app.split('row', t.path, pane.id, true)}>
-				<span>Split and Move Right</span>
+				<MoveRight /><span>Split and Move Right</span>
 			</button>
 			<button role="menuitem" onclick={() => app.split('column', t.path, pane.id)}>
-				<span>Split Down</span><Icon name="splitDown" />
+				<Rows2 /><span>Split Down</span>
 			</button>
 			<button role="menuitem" disabled={tabs.length < 2} onclick={() => app.split('column', t.path, pane.id, true)}>
-				<span>Split and Move Down</span>
+				<MoveDown /><span>Split and Move Down</span>
 			</button>
 			{#if builder && t.path === pane.active}
 				<!-- Aksi dokumen mode builder. Isi tab adalah berkasnya utuh, frontmatter
@@ -279,8 +461,8 @@
 					title={t.readOnly ? 'Berkasnya hanya-baca di disk' : 'Ubah dokumen secara langsung'}
 					onclick={() => app.setViewOnly(t.path, false)}
 				>
-					<span>Editing</span>
-					{#if !t.viewOnly && !t.readOnly}<Icon name="check" size={12} />{/if}
+					<Pencil /><span>Editing</span>
+					{#if !t.viewOnly && !t.readOnly}<Check />{/if}
 				</button>
 				<button
 					role="menuitemradio"
@@ -288,8 +470,8 @@
 					title="Baca tanpa mengubah"
 					onclick={() => app.setViewOnly(t.path, true)}
 				>
-					<span>Viewing</span>
-					{#if t.viewOnly || t.readOnly}<Icon name="check" size={12} />{/if}
+					<Eye /><span>Viewing</span>
+					{#if t.viewOnly || t.readOnly}<Check />{/if}
 				</button>
 				<hr />
 				<button
@@ -299,18 +481,19 @@
 						app.say('Markdown disalin');
 					}}
 				>
-					<span>Copy as Markdown</span>
+					<ClipboardCopy /><span>Copy as Markdown</span>
 				</button>
 				<button role="menuitem" onclick={() => downloadText(t.content, t.name)}>
-					<span>Download .md</span>
+					<Download /><span>Download .md</span>
 				</button>
 				<!-- Dicetak setelah menunya tertutup, supaya menu tidak ikut tercetak. -->
 				<button role="menuitem" onclick={() => setTimeout(() => window.print())}>
-					<span>Print / Save as PDF…</span>
+					<Printer /><span>Print / Save as PDF…</span>
 				</button>
 			{/if}
 			<hr />
 			<button role="menuitem" onclick={() => app.togglePin(t.path)}>
+				{#if t.pinned}<PinOff />{:else}<Pin />{/if}
 				<span>{t.pinned ? 'Unpin Tab' : 'Pin Tab'}</span>
 			</button>
 			<hr />
@@ -319,7 +502,7 @@
 				disabled={app.closedTabs.length === 0}
 				onclick={() => app.reopenClosedTab()}
 			>
-				<span>Reopen Closed Tab</span>
+				<History /><span>Reopen Closed Tab</span>
 			</button>
 		</Menu>
 	{/if}
@@ -369,6 +552,52 @@
 		gap: 1px;
 		padding: 0 3px;
 	}
+	/* Garis sisip saat tab diseret: di tepi kiri tab yang akan terdorong ke kanan, atau sebatang
+	   garis sendiri di ujung bilahnya. */
+	/* Selama menyeret, latar hover yang membulat itu ikut padam: tempat jatuhnya ditunjukkan
+	   garis lurus, bukan kotak melengkung di bawah kursor. */
+	.tabs.menyeret .tab:hover:not(.on) {
+		background: none;
+	}
+	.tab.sisip::before {
+		content: '';
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: -2px;
+		width: 2px;
+		background: var(--accent);
+	}
+	.ujung {
+		flex: none;
+		width: 2px;
+		height: var(--h-tab);
+		background: var(--accent);
+	}
+	.lebih {
+		position: relative;
+	}
+	/* Tombol tutup di daftar tab tersembunyi: ikonnya lebih kecil daripada ikon butir menu,
+	   karena ia duduk di dalam barisnya, bukan di depannya. */
+	.lebih .tutup :global(.lucide) {
+		width: 12px;
+		height: 12px;
+	}
+	.lebih .tutup {
+		position: absolute;
+		top: 50%;
+		right: 4px;
+		width: 18px;
+		height: 18px;
+		transform: translateY(-50%);
+	}
+	.lebih .tutup:hover {
+		background: var(--bg-hover);
+	}
+	.lebih button > span {
+		/* Namanya menyisakan tempat untuk tombol tutupnya. */
+		padding-right: 18px;
+	}
 	.anak {
 		position: relative;
 	}
@@ -417,6 +646,8 @@
 		background: var(--bg-tab-selected-inactive);
 	}
 	.tab {
+		/* Garis sisipnya digantung di sini, di luar lengkung tabnya: garis lurus, bukan sabit. */
+		position: relative;
 		flex: 0 1 auto;
 		display: flex;
 		align-items: center;
