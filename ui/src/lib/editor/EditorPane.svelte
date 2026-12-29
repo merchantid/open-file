@@ -5,6 +5,7 @@
 	import { shortcut } from '$lib/platform';
 	import Button from '$lib/ui/Button.svelte';
 	import { app, type Pane } from '$lib/store.svelte';
+	import FolderBrowser from '$lib/browse/FolderBrowser.svelte';
 	import CodeEditor from './CodeEditor.svelte';
 	import Tabs from './Tabs.svelte';
 
@@ -61,7 +62,11 @@
 		<Tabs {pane} />
 	{/if}
 
-	{#if t}
+	{#if app.browseDir && fokus}
+		<!-- Folder yang diklik di pohon. Tabnya tetap di tempatnya: mengklik salah satunya
+		     kembali ke editor, sama seperti menutup kolomnya dengan Esc. -->
+		<FolderBrowser dir={app.browseDir} onclose={() => (app.browseDir = null)} />
+	{:else if t}
 		{#if t.conflict}
 			<!-- Dua tombol, tidak ada pilihan ketiga yang diam-diam: timpa, atau ambil dari disk. -->
 			<div class="banner" role="alert">

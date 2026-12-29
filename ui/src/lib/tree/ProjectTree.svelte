@@ -23,8 +23,13 @@
 
 	function activate(row: Row) {
 		app.selected = row.path;
-		if (row.isDir) void app.toggleDir(row.path);
-		else void app.openFile(row.path);
+		if (row.isDir) {
+			// Cabangnya tetap membuka-tutup seperti pohon mana pun, dan isinya sekalian tampil
+			// sebagai kolom di area editor — pertanyaan "apa isi folder ini" dijawab di tempat
+			// yang punya ruang untuk menjawabnya.
+			app.browseDir = row.path;
+			void app.toggleDir(row.path);
+		} else void app.openFile(row.path);
 	}
 
 	function keydown(e: KeyboardEvent) {

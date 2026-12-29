@@ -1,0 +1,133 @@
+<!-- Isi sebuah folder di area editor, sebagai rantai kolom — tampilan yang sama persis dengan
+     dialog "Open file or folder", karena pertanyaannya memang sama: apa isi folder ini, dan
+     apa yang ada di sebelah tiap belokan yang membawa ke sini.
+
+     Muncul saat sebuah folder diklik di pohon Project. Membuka berkas dari sini menutupnya
+     sendiri: yang Anda cari sudah ketemu, dan editornya yang gantian butuh ruang. -->
+<script lang="ts">
+	import Columns from './Columns.svelte';
+	import { entri, type Entri } from './kolom';
+	import { call, type Column } from '$lib/rpc';
+	import { basename, dirname, inside, samePath, sep } from '$lib/paths';
+	import { app } from '$lib/store.svelte';
+
+	let { dir, onclose }: { dir: string; onclose: () => void } = $props();
+
+	let kolom = $state<Column[]>([]);
+	let at = $state(-1);
+	// Folder yang sedang dibuka kolom terakhir. Bisa berpindah dari dalam (mengklik subfolder)
+	// maupun dari luar (mengklik folder lain di pohon), jadi `dir` disalin lalu diikuti.
+	let sini = $state(dir);
+	$effect(() => {
+		sini = dir;
+	});
+	let wadah = $state<HTMLElement>();
+	let nomor = 0;
+
+	/** Root yang memuat folder ini. Rantainya dipotong di situ: kolom di atas root adalah
+	 *  folder yang tidak dibuka siapa pun di jendela ini, dan tidak ada gunanya ditelusuri. */
+	const root = $derived(
+		app.roots.find((r) => samePath(sini, r.path) || inside(sini, r.path))?.path ?? null
+	);
+	const baris = $derived(kolom[kolom.length - 1]);
+	const kursor = $derived(at >= 0 ? entri(baris)[at] : undefined);
+
+	$effect(() => {
+		const tujuan = sini;
+		void (async () => {
+			const saya = ++nomor;
+			try {
+				const hasil = await call('pathColumns', { input: tujuan + sep(tujuan) });
+				if (saya !== nomor) return;
+				// Dipotong di sisi sini, bukan di server: servernya menjawab pertanyaan yang sama
+				// untuk dialog, yang justru harus bisa keluar dari root mana pun.
+				const r = app.roots.find((x) => samePath(tujuan, x.path) || inside(tujuan, x.path))?.path;
+				kolom = r ? hasil.columns.filter((k) => samePath(k.dir, r) || inside(k.dir, r)) : hasil.columns;
+				at = -1;
+			} catch {
+				if (saya === nomor) kolom = [];
+			}
+		})();
+	});
+
+	// Panah baru berarti apa-apa kalau papan tiknya ada di sini.
+	$effect(() => {
+		wadah?.focus();
+	});
+
+	function masuk(path: string) {
+		sini = path;
+	}
+
+	function naik() {
+		if (!root || samePath(sini, root)) return;
+		const induk = dirname(sini);
+		if (induk && !samePath(induk, sini)) masuk(induk);
+	}
+
+	async function buka(e: Entri) {
+		if (e.dir) masuk(e.path);
+		else await app.openFile(e.path);
+	}
+
+	function keydown(ev: KeyboardEvent) {
+		const rows = entri(baris);
+		if (ev.key === 'ArrowDown') {
+			ev.preventDefault();
+			at = Math.min(at + 1, rows.length - 1);
+		} else if (ev.key === 'ArrowUp') {
+			ev.preventDefault();
+			at = Math.max(at - 1, -1);
+		} else if (ev.key === 'ArrowLeft') {
+			ev.preventDefault();
+			naik();
+		} else if (ev.key === 'ArrowRight' && kursor?.dir) {
+			ev.preventDefault();
+			masuk(kursor.path);
+		} else if (ev.key === 'Enter' && kursor) {
+			ev.preventDefault();
+			void buka(kursor);
+		} else if (ev.key === 'Escape') {
+			ev.preventDefault();
+			onclose();
+		}
+	}
+</script>
+
+<!-- Panelnya sendiri yang difokus: tidak ada kotak isian di sini, jadi panah dan Enter harus
+     punya tempat untuk mendarat. -->
+<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+<div class="browse" bind:this={wadah} role="group" aria-label="Isi folder {basename(sini)}" tabindex="-1" onkeydown={keydown}>
+	<Columns
+		{kolom}
+		{at}
+		onhover={(i) => (at = i)}
+		onpick={(e) => void buka(e)}
+	/>
+
+	<div class="kaki muted">
+		<span class="ellipsis" title={sini}>{sini}</span>
+		<span class="spacer"></span>
+		<span>⏎ open · ← → move · Esc tutup</span>
+	</div>
+</div>
+
+<style>
+	.browse {
+		flex: 1;
+		min-height: 0;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		outline: none;
+	}
+	.kaki {
+		flex: none;
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		padding: 4px 10px;
+		border-top: 1px solid var(--border-popup);
+		font-size: var(--fs-tiny);
+	}
+</style>

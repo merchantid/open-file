@@ -119,6 +119,11 @@ class AppState {
 		p.active = path;
 	}
 
+	/** Folder yang sedang ditampilkan sebagai kolom di area editor. Diisi dengan mengklik
+	 *  folder di pohon Project, dan dikosongkan begitu ada berkas yang dibuka — yang dicari
+	 *  sudah ketemu, dan editornya yang gantian butuh ruang. */
+	browseDir = $state<string | null>(null);
+
 	fileColors = $state<Record<string, FileColor>>(bacaWarna());
 	/** Baris yang disorot di pohon; tidak selalu sama dengan tab aktif. */
 	selected = $state<string | null>(null);
@@ -332,6 +337,7 @@ class AppState {
 	// ---- tab dan berkas ----
 
 	async openFile(path: string) {
+		this.browseDir = null;
 		const ada = this.tabs.find((t) => samePath(t.path, path));
 		if (ada) {
 			this.activePath = ada.path;
@@ -382,6 +388,9 @@ class AppState {
 	activate(paneId: number, path: string) {
 		const pane = this.panes.find((p) => p.id === paneId);
 		if (!pane || !pane.paths.includes(path)) return;
+		// Memilih tab berarti mau melihat berkasnya; kolom folder yang sedang menutupi editor
+		// menyingkir, kalau tidak tab yang diklik tidak terjadi apa-apa.
+		this.browseDir = null;
 		this.focusedPane = paneId;
 		pane.active = path;
 	}
