@@ -59,6 +59,11 @@ export const HALAMAN: Halaman[] = [
 		judul: 'Files',
 		kunci: ['showHidden'],
 		kata: ['Show hidden files', 'berkas tersembunyi', 'dotfile', 'gitignore']
+	},
+	{
+		id: 'about',
+		judul: 'About',
+		kata: ['About', 'Version', 'versi', 'Check for updates', 'Cek pembaruan', 'rilis', 'release', 'lisensi', 'license']
 	}
 ];
 

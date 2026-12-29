@@ -17,6 +17,7 @@
 	import { Input } from '$lib/components/ui/input';
 	import { app } from '$lib/store.svelte';
 	import { call, type Settings } from '$lib/rpc';
+	import { lebihBaru, slugRepo } from '$lib/version';
 	import Section from './settings/Section.svelte';
 	import Row from './settings/Row.svelte';
 	import Toggle from './settings/Toggle.svelte';
@@ -163,6 +164,43 @@
 		};
 		window.addEventListener('pointermove', geser);
 		window.addEventListener('pointerup', selesai);
+	}
+
+	/** Versi yang sedang jalan, dari Cargo.toml lewat server — bukan angka kedua di UI yang
+	 *  bisa ketinggalan. Dibaca sekali saat dialog dibuka. */
+	let tentang = $state<{ version: string; repo: string } | null>(null);
+	/** Hasil cek terakhir. `null` berarti belum pernah dicek sejak dialog ini dibuka — beda
+	 *  dengan "sudah terbaru", dan itulah kenapa keduanya tidak boleh satu nilai. */
+	let cek = $state<{ status: 'cek' | 'terbaru' | 'ada' | 'galat'; versi?: string; url?: string; pesan?: string } | null>(null);
+
+	$effect(() => {
+		void call('about')
+			.then((a) => (tentang = a))
+			.catch(() => {
+				/* tanpa versi, halaman About cuma kehilangan satu barisnya */
+			});
+	});
+
+	/** Cek ke halaman rilis GitHub, dari browser dan hanya saat tombolnya ditekan: tidak ada
+	 *  yang dikirim ke luar selama Anda tidak memintanya, dan server tidak perlu klien HTTP
+	 *  sendiri. Open File dipasang dengan membuka zip, jadi yang bisa ditawarkan di sini adalah
+	 *  halaman unduhannya — bukan memasang sendiri. */
+	async function cekPembaruan() {
+		if (!tentang) return;
+		cek = { status: 'cek' };
+		try {
+			const res = await fetch(`https://api.github.com/repos/${slugRepo(tentang.repo)}/releases/latest`, {
+				headers: { accept: 'application/vnd.github+json' }
+			});
+			if (!res.ok) throw new Error(`HTTP ${res.status}`);
+			const rilis = (await res.json()) as { tag_name?: string; html_url?: string };
+			const tag = rilis.tag_name ?? '';
+			cek = lebihBaru(tentang.version, tag)
+				? { status: 'ada', versi: tag.replace(/^v/i, ''), url: rilis.html_url }
+				: { status: 'terbaru' };
+		} catch (e) {
+			cek = { status: 'galat', pesan: e instanceof Error ? e.message : String(e) };
+		}
 	}
 
 	/** Mengubah nilai draf. Tampilannya langsung ikut; penyimpanannya menunggu OK/Apply. */
@@ -347,6 +385,50 @@
 						onchange={(v) => ubah({ markdownMode: v })}
 					/>
 				</Row>
+			</Section>
+		</div>
+	{:else if h.id === 'about'}
+		<div class="st-group">
+			<Section>
+				<div class="st-about">
+					<h3>Open File</h3>
+					<p class="st-hint">
+						{#if tentang}Version {tentang.version}{:else}…{/if}
+					</p>
+
+					<div class="st-about-aksi">
+						<Button
+							class="st-button st-button-secondary"
+							variant="outline"
+							disabled={!tentang || cek?.status === 'cek'}
+							onclick={() => void cekPembaruan()}
+						>
+							{cek?.status === 'cek' ? 'Mengecek…' : 'Cek pembaruan'}
+						</Button>
+
+						{#if cek?.status === 'terbaru'}
+							<span class="st-hint">Sudah versi terbaru.</span>
+						{:else if cek?.status === 'ada'}
+							<!-- Tidak memasang sendiri: aplikasinya sebuah zip yang dibuka di mana saja,
+							     jadi yang jujur ditawarkan adalah halaman unduhannya. -->
+							<a class="st-link" href={cek.url} target="_blank" rel="noreferrer noopener">
+								Versi {cek.versi} tersedia — buka halaman rilis
+							</a>
+						{:else if cek?.status === 'galat'}
+							<span class="st-hint">Tidak bisa mengecek: {cek.pesan}</span>
+						{/if}
+					</div>
+
+					<p class="st-hint">
+						Mengecek berarti menanyakan rilis terakhir ke GitHub, dan itu hanya terjadi saat
+						tombol di atas ditekan. Pembaruannya dipasang dengan membuka zip yang baru —
+						pengaturan dan daftar folder Anda tetap di tempatnya.
+					</p>
+					<p class="st-hint">
+						Apache-2.0. Pengaturan disimpan di berkas konfigurasi mesin ini; dokumentasinya ada
+						di <code>README.md</code>.
+					</p>
+				</div>
 			</Section>
 		</div>
 	{:else if h.id === 'files'}

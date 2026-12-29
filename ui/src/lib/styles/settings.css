@@ -592,3 +592,33 @@
 	box-shadow: inset 0 0 0 1px var(--border);
 	opacity: 1;
 }
+
+/* ---- About ---- */
+
+/* Bukan baris setting, jadi `st-hint` di sini dilepas dari kolom grid milik formulir. */
+.st-about {
+	display: grid;
+	gap: var(--space-2);
+	max-width: 520px;
+}
+.st-about h3 {
+	margin: 0;
+	font-size: var(--fs-ui);
+	font-weight: 600;
+	color: var(--fg-strong);
+}
+.st-about .st-hint {
+	grid-column: auto;
+	margin: 0;
+	padding-bottom: 0;
+}
+.st-about-aksi {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--space-2);
+}
+.st-about a.st-link {
+	height: auto;
+	text-decoration: none;
+}

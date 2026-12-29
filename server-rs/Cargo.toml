@@ -5,6 +5,7 @@ edition = "2024"
 rust-version = "1.90"
 description = "Server open-file: buka banyak folder sekaligus, sajikan UI ke browser"
 license = "Apache-2.0"
+repository = "https://github.com/merchantid/open-file"
 publish = false
 
 [[bin]]

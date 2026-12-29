@@ -35,6 +35,11 @@ Bundel macOS ditandatangani dengan Developer ID dan sudah dinotarisasi Apple, ja
 peringatan apa pun saat dibuka. Mengkliknya ketika sudah berjalan hanya membuka kembali tabnya,
 bukan server kedua.
 
+**Settings → About** menunjukkan versi yang sedang jalan dan punya tombol *Cek pembaruan*: ia
+menanyakan rilis terakhir ke GitHub, hanya saat ditekan, lalu menautkan halaman unduhannya
+kalau ada yang lebih baru. Memasangnya tetap dengan membuka zip yang baru — tidak ada yang
+memperbarui dirinya sendiri di latar belakang.
+
 ## Jalankan dari sumber
 
 ### Windows

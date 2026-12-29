@@ -284,6 +284,15 @@ fn dispatch(app: &App, method: &str, params: Value) -> Result<Value> {
 
 		"listPlaces" => ok(places::places()),
 
+		// ---- tentang aplikasi ----
+		// Versi diambil dari Cargo.toml saat dibangun, jadi tidak ada angka kedua yang bisa
+		// ketinggalan. `repo` ikut supaya UI tahu halaman rilis mana yang harus ditanya —
+		// pengecekannya sendiri dilakukan browser, langsung ke GitHub, dan hanya saat diminta.
+		"about" => ok(json!({
+			"version": env!("CARGO_PKG_VERSION"),
+			"repo": env!("CARGO_PKG_REPOSITORY"),
+		})),
+
 		// ---- pengaturan ----
 		"getSettings" => ok(app.settings.read().unwrap().clone()),
 

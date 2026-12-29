@@ -146,6 +146,9 @@ export interface Api {
 	};
 	listPlaces: { params: void; result: { home: string; places: Suggestion[] } };
 
+	/** Versi server (dari Cargo.toml) dan alamat repo-nya, untuk halaman About. */
+	about: { params: void; result: { version: string; repo: string } };
+
 	getSettings: { params: void; result: Settings };
 	saveSettings: { params: { patch: Partial<Settings> }; result: Settings };
 }
