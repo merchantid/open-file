@@ -195,10 +195,13 @@ start. Tokennya tetap, tersimpan di folder data yang sama, dengan nama `token`.
 | `Ctrl+W` | Tutup tab |
 | `Alt+1` | Panel project |
 | `F2` | Ganti nama (di pohon) |
-| `Delete` | Buang ke Recycle Bin (di pohon) |
+| `Delete` | Buang ke Recycle Bin (di pohon) — di macOS `⌫`, ke Trash |
 
 Di pohon, panah atas/bawah berpindah, kanan/kiri membuka dan menutup folder, `Enter` membuka.
-Di macOS `⌘` berlaku di mana pun tertulis `Ctrl`; labelnya sendiri masih menulis `Ctrl`.
+
+Di macOS tombolnya `⌘`, dan UI-nya memang menulis begitu: `⌘P`, `⇧⌘F`, `⌥1`. Satu bentuk saja
+yang ditulis di kode (`Ctrl+Shift+F`); `ui/src/lib/platform.ts` yang menerjemahkannya, bersama
+semua yang lain yang berbeda per sistem.
 
 ---
 

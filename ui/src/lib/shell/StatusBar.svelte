@@ -1,6 +1,7 @@
 <!-- Bilah status: duduk di atas warna bingkai tanpa garis pemisah, seperti di Islands.
      Kirinya jejak navigasi — di IDEA itulah tempat bawaannya. -->
 <script lang="ts">
+	import { shortcut } from '$lib/platform';
 	import { app } from '$lib/store.svelte';
 	import { humanSize } from '$lib/paths';
 	import Breadcrumbs from './Breadcrumbs.svelte';
@@ -28,7 +29,7 @@
 	{:else}
 		<span class="item shrink muted">
 			{app.roots.length
-				? 'Pilih berkas di panel Project, atau tekan Ctrl+P'
+				? `Pilih berkas di panel Project, atau tekan ${shortcut('Ctrl+P')}`
 				: 'Belum ada folder yang dibuka'}
 		</span>
 	{/if}

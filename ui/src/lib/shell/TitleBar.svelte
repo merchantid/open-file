@@ -2,6 +2,7 @@
      tombol-tombol di kanan. IDEA tidak punya bilah alat terpisah di bawah ini — isinya memang
      ada di sini. Tanpa tombol jendela: ini berjalan di tab browser, bingkainya punya browser. -->
 <script lang="ts">
+	import { shortcut } from '$lib/platform';
 	import Icon from '$lib/ui/Icon.svelte';
 	import Kbd from '$lib/ui/Kbd.svelte';
 	import Menu from '$lib/ui/Menu.svelte';
@@ -88,7 +89,7 @@
 	<span class="drag"></span>
 
 	{#if app.active}
-		<button class="widget" disabled={!bisaSimpan} onclick={() => app.save()} title="Save (Ctrl+S)">
+		<button class="widget" disabled={!bisaSimpan} onclick={() => app.save()} title={`Save (${shortcut('Ctrl+S')})`}>
 			<Icon name="save" size={14} />
 			<span class="widgetText">Save</span>
 		</button>
@@ -96,7 +97,7 @@
 	{/if}
 
 	<div class="tools">
-		<button class="tool" onclick={onquickopen} title="Find file (Ctrl+P)" aria-label="Find file">
+		<button class="tool" onclick={onquickopen} title={`Find file (${shortcut('Ctrl+P')})`} aria-label="Find file">
 			<Icon name="search" size={20} />
 		</button>
 		<button class="tool" onclick={onsettings} title="Settings" aria-label="Settings">

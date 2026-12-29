@@ -6,6 +6,7 @@
        StatusBar                                   (jejak navigasi, lalu posisi kursor dsb.)
 -->
 <script lang="ts">
+	import { shortcut } from '$lib/platform';
 	import AddFolderDialog from '$lib/dialogs/AddFolderDialog.svelte';
 	import Confirm from '$lib/dialogs/Confirm.svelte';
 	import Prompt from '$lib/dialogs/Prompt.svelte';
@@ -142,7 +143,7 @@
 						<button
 							class="aksi"
 							onclick={() => (addFolder = true)}
-							title="Open folder (Ctrl+O)"
+							title={`Open folder (${shortcut('Ctrl+O')})`}
 							aria-label="Open folder"
 						>
 							<Icon name="plus" size={14} />

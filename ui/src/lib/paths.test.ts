@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	ancestors, basename, dirname, extname, humanSize, join, looksEditable, relative, samePath
+	ancestors, basename, dirname, extname, humanSize, inside, join, looksEditable, relative, samePath
 } from './paths';
 
 describe('path Windows', () => {
@@ -25,6 +25,16 @@ describe('path Windows', () => {
 		expect(join(String.raw`C:\a`, 'b.md')).toBe(String.raw`C:\a\b.md`);
 		expect(join('C:\\a\\', 'b.md')).toBe(String.raw`C:\a\b.md`);
 		expect(join('/a', 'b.md')).toBe('/a/b.md');
+	});
+
+	it('di dalam folder, dengan pemisah yang ikut path-nya', () => {
+		expect(inside(String.raw`C:\p\situs\a.md`, String.raw`C:\p\situs`)).toBe(true);
+		// Pemisahnya `/` di sini; `dir + '\\'` akan menjawab false dan penjaganya tidak menyala.
+		expect(inside('/p/situs/a.md', '/p/situs')).toBe(true);
+		expect(inside('C:\\a', 'C:\\')).toBe(true);
+		// Diri sendiri bukan "di dalam", dan nama yang kebetulan berawalan sama juga bukan.
+		expect(inside('/p/situs', '/p/situs')).toBe(false);
+		expect(inside('/p/situs-lain/a.md', '/p/situs')).toBe(false);
 	});
 
 	it('rantai folder induk sampai root', () => {

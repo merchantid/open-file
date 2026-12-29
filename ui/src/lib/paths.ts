@@ -35,6 +35,15 @@ export function join(dir: string, name: string): string {
 	return dir.endsWith(s) ? dir + name : dir + s + name;
 }
 
+/** `child` berada DI DALAM `dir`, bukan `dir` itu sendiri. Pemisahnya ikut path yang diberi,
+ *  bukan ditebak: menulis `dir + '\\'` membuat pemeriksaan ini tidak pernah cocok di macOS
+ *  dan Linux, dan diam-diam — tidak ada galat, cuma penjaga yang tidak pernah menyala. */
+export function inside(child: string, dir: string): boolean {
+	const s = sep(dir);
+	const awal = dir.endsWith(s) ? dir : dir + s;
+	return child.toLowerCase().startsWith(awal.toLowerCase());
+}
+
 /** Setiap folder dari `path` naik sampai (dan termasuk) `root`. Dipakai untuk membuka cabang
  *  pohon sampai ke sebuah berkas. Urutannya dari luar ke dalam. */
 export function ancestors(path: string, root: string): string[] {

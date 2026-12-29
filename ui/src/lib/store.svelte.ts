@@ -1,7 +1,8 @@
 // Keadaan aplikasi. Satu objek, dibagi ke semua komponen — tidak ada prop yang diturunkan
 // berlapis-lapis, karena hampir setiap panel perlu tahu berkas mana yang aktif.
+import { namaTempatSampah, shortcut } from './platform';
 import { isMarkdown } from './editor/markdown';
-import { basename, dirname, samePath } from './paths';
+import { basename, dirname, inside, samePath } from './paths';
 import { RpcError, call, watchFiles, type DirEntry, type FileChange, type Root, type Settings } from './rpc';
 
 /** Satu berkas yang sedang dibuka di sebuah tab.
@@ -443,7 +444,7 @@ class AppState {
 			this.rapikan();
 		}
 		if (kotor.length === 1 && paths.length === 1) {
-			this.say(`${kotor[0].name} belum disimpan. Simpan dulu (Ctrl+S), atau urungkan.`, 'error');
+			this.say(`${kotor[0].name} belum disimpan. Simpan dulu (${shortcut('Ctrl+S')}), atau urungkan.`, 'error');
 		} else if (kotor.length === 1) {
 			this.say(`${kotor[0].name} belum disimpan, jadi tetap dibuka.`, 'error');
 		} else if (kotor.length > 1) {
@@ -634,9 +635,7 @@ class AppState {
 	/** Pindahkan tab, cabang pohon, dan sorotan dari path lama ke path baru. */
 	private retarget(lama: string, baru: string, adalahFolder: boolean) {
 		const ganti = (p: string) =>
-			samePath(p, lama) ? baru : p.toLowerCase().startsWith(lama.toLowerCase() + '\\')
-				? baru + p.slice(lama.length)
-				: p;
+			samePath(p, lama) ? baru : inside(p, lama) ? baru + p.slice(lama.length) : p;
 
 		for (const t of this.tabs) {
 			const p = ganti(t.path);
@@ -660,7 +659,7 @@ class AppState {
 			// Isi cabang lama dilupakan, bukan dipindah: path setiap anaknya berubah, dan
 			// membacanya ulang lebih murah daripada menulis ulang semuanya di sini.
 			for (const key of Object.keys(this.children)) {
-				if (samePath(key, lama) || key.toLowerCase().startsWith(lama.toLowerCase() + '\\')) {
+				if (samePath(key, lama) || inside(key, lama)) {
 					delete this.children[key];
 					delete this.expanded[key];
 				}
@@ -668,7 +667,7 @@ class AppState {
 		}
 	}
 
-	/** Ke Recycle Bin. Berkas yang masih punya ketikan belum tersimpan ditolak di sini, bukan
+	/** Ke Recycle Bin / Trash. Berkas yang masih punya ketikan belum tersimpan ditolak di sini, bukan
 	 *  dibuang lalu disesali. */
 	async trash(path: string) {
 		const t = this.tabs.find((x) => samePath(x.path, path));
@@ -682,12 +681,12 @@ class AppState {
 			if (t) this.tabs = this.tabs.filter((x) => x !== t);
 			// Tab dari dalam folder yang dibuang ikut ditutup kalau bersih.
 			this.tabs = this.tabs.filter(
-				(x) => !x.path.toLowerCase().startsWith(path.toLowerCase() + '\\') || this.isDirty(x)
+				(x) => !inside(x.path, path) || this.isDirty(x)
 			);
 			this.rapikan();
 			if (samePath(this.selected ?? '', path)) this.selected = null;
 			await this.refreshDir(dir);
-			this.say('Dibuang ke Recycle Bin');
+			this.say(`Dibuang ke ${namaTempatSampah}`);
 		} catch (e) {
 			this.fail(e);
 		}

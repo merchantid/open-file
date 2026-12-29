@@ -2,6 +2,7 @@
      --stripe-icon-button + dua paddingnya (30+5+5 = 40px), dan jaraknya dibuat sama dengan
      tinggi bilah judul supaya tombol pertamanya sebaris dengan tombol di bilah judul. -->
 <script lang="ts">
+	import { shortcut } from '$lib/platform';
 	import Icon from '$lib/ui/Icon.svelte';
 
 	interface Props {
@@ -17,7 +18,7 @@
 	<button
 		class={['btn', { on: panelOpen && !searchOpen }]}
 		onclick={ontoggle}
-		title="Project (Alt+1)"
+		title={`Project (${shortcut('Alt+1')})`}
 		aria-label="Project"
 		aria-pressed={panelOpen && !searchOpen}
 	>
@@ -26,7 +27,7 @@
 	<button
 		class={['btn', { on: searchOpen }]}
 		onclick={onsearch}
-		title="Search in files (Ctrl+Shift+F)"
+		title={`Search in files (${shortcut('Ctrl+Shift+F')})`}
 		aria-label="Search in files"
 		aria-pressed={searchOpen}
 	>

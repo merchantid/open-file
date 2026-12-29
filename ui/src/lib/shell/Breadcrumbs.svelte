@@ -4,7 +4,7 @@
 <script lang="ts">
 	import Icon from '$lib/ui/Icon.svelte';
 	import { app } from '$lib/store.svelte';
-	import { relative } from '$lib/paths';
+	import { join, relative } from '$lib/paths';
 
 	const ruas = $derived.by(() => {
 		const t = app.active;
@@ -15,7 +15,7 @@
 		const out = [{ name: root.name, path: root.path }];
 		let jalan = root.path;
 		for (const bagian of relative(t.path, root.path).split('/')) {
-			jalan = jalan + (jalan.endsWith('\\') || jalan.endsWith('/') ? '' : '\\') + bagian;
+			jalan = join(jalan, bagian);
 			out.push({ name: bagian, path: jalan });
 		}
 		return out;

@@ -5,6 +5,7 @@
 	import FileIcon from '$lib/ui/FileIcon.svelte';
 	import { app } from '$lib/store.svelte';
 	import { basename, dirname, looksEditable, samePath } from '$lib/paths';
+	import { isMac, namaTempatSampah } from '$lib/platform';
 	import { buildRows, move, type Row } from './rows';
 
 	interface Props {
@@ -46,7 +47,7 @@
 		} else if (e.key === 'Enter') {
 			e.preventDefault();
 			activate(row);
-		} else if (e.key === 'Delete') {
+		} else if (e.key === 'Delete' || (isMac && e.key === 'Backspace')) {
 			e.preventDefault();
 			void hapus(row);
 		} else if (e.key === 'F2') {
@@ -109,8 +110,8 @@
 		const apa = row.isDir ? 'folder' : 'berkas';
 		if (
 			await onconfirm({
-				title: 'Move to Recycle Bin',
-				body: `Pindahkan ${apa} "${row.name}" ke Recycle Bin? Masih bisa dikembalikan dari sana.`,
+				title: `Move to ${namaTempatSampah}`,
+				body: `Pindahkan ${apa} "${row.name}" ke ${namaTempatSampah}? Masih bisa dikembalikan dari sana.`,
 				ok: 'Move'
 			})
 		) {
@@ -226,7 +227,7 @@
 		</button>
 		<hr />
 		<button role="menuitem" class="bahaya" onclick={() => menu && hapus(menu.row)}>
-			{menu.row.kind === 'root' ? 'Close folder' : 'Move to Recycle Bin'}
+			{menu.row.kind === 'root' ? 'Close folder' : `Move to ${namaTempatSampah}`}
 		</button>
 	</div>
 {/if}

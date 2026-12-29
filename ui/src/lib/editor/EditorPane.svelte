@@ -2,6 +2,7 @@
      kalau berkasnya berubah di disk sementara Anda mengetik. Tanpa split hanya ada satu;
      `EditorArea` menjajarkan beberapa. -->
 <script lang="ts">
+	import { shortcut } from '$lib/platform';
 	import Button from '$lib/ui/Button.svelte';
 	import { app, type Pane } from '$lib/store.svelte';
 	import CodeEditor from './CodeEditor.svelte';
@@ -117,19 +118,19 @@
 			<dl class="hints">
 				<div class="hint">
 					<dt><button class="hintButton" onclick={onquickopen}>Find file</button></dt>
-					<dd class="keys">Ctrl+P</dd>
+					<dd class="keys">{shortcut('Ctrl+P')}</dd>
 				</div>
 				<div class="hint">
 					<dt><button class="hintButton" onclick={onsearch}>Search in files</button></dt>
-					<dd class="keys">Ctrl+Shift+F</dd>
+					<dd class="keys">{shortcut('Ctrl+Shift+F')}</dd>
 				</div>
 				<div class="hint">
 					<dt><button class="hintButton" onclick={onaddfolder}>Open folder</button></dt>
-					<dd class="keys">Ctrl+O</dd>
+					<dd class="keys">{shortcut('Ctrl+O')}</dd>
 				</div>
 				<div class="hint">
 					<dt><button class="hintButton" onclick={ontogglepanel}>Project panel</button></dt>
-					<dd class="keys">Alt+1</dd>
+					<dd class="keys">{shortcut('Alt+1')}</dd>
 				</div>
 				<div class="hint"><dt>Pilih berkas di panel Project untuk membukanya</dt></div>
 			</dl>
