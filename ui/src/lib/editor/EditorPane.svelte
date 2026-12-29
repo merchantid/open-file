@@ -62,10 +62,14 @@
 		<Tabs {pane} />
 	{/if}
 
-	{#if app.browseDir && fokus}
-		<!-- Folder yang diklik di pohon. Tabnya tetap di tempatnya: mengklik salah satunya
-		     kembali ke editor, sama seperti menutup kolomnya dengan Esc. -->
-		<FolderBrowser dir={app.browseDir} onclose={() => (app.browseDir = null)} />
+	{#if t?.isDir}
+		<!-- Tab folder: isinya rantai kolom, bukan teks. Menyusuri kolomnya menggeser tab ini
+		     ke folder lain, seperti satu jendela yang berpindah tempat. -->
+		<FolderBrowser
+			dir={t.path}
+			onnavigate={(ke) => app.openInFolderTab(t.path, ke)}
+			onclose={() => app.closeTab(t.path, pane.id)}
+		/>
 	{:else if t}
 		{#if t.conflict}
 			<!-- Dua tombol, tidak ada pilihan ketiga yang diam-diam: timpa, atau ambil dari disk. -->

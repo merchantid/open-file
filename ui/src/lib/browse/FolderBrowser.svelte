@@ -2,8 +2,9 @@
      dialog "Open file or folder", karena pertanyaannya memang sama: apa isi folder ini, dan
      apa yang ada di sebelah tiap belokan yang membawa ke sini.
 
-     Muncul saat sebuah folder diklik di pohon Project. Membuka berkas dari sini menutupnya
-     sendiri: yang Anda cari sudah ketemu, dan editornya yang gantian butuh ruang. -->
+     Isi satu tab folder — dibuka dengan mengklik folder di pohon Project. Menyusuri kolomnya
+     menggeser tab itu ke folder lain, jadi nama di tab selalu folder yang sedang dilihat, dan
+     Esc menutup tabnya seperti menutup berkas. -->
 <script lang="ts">
 	import Columns from './Columns.svelte';
 	import { entri, type Entri } from './kolom';
@@ -11,29 +12,27 @@
 	import { basename, dirname, inside, samePath, sep } from '$lib/paths';
 	import { app } from '$lib/store.svelte';
 
-	let { dir, onclose }: { dir: string; onclose: () => void } = $props();
+	let {
+		dir,
+		onnavigate,
+		onclose
+	}: { dir: string; onnavigate: (ke: string) => void; onclose: () => void } = $props();
 
 	let kolom = $state<Column[]>([]);
 	let at = $state(-1);
-	// Folder yang sedang dibuka kolom terakhir. Bisa berpindah dari dalam (mengklik subfolder)
-	// maupun dari luar (mengklik folder lain di pohon), jadi `dir` disalin lalu diikuti.
-	let sini = $state(dir);
-	$effect(() => {
-		sini = dir;
-	});
 	let wadah = $state<HTMLElement>();
 	let nomor = 0;
 
 	/** Root yang memuat folder ini. Rantainya dipotong di situ: kolom di atas root adalah
 	 *  folder yang tidak dibuka siapa pun di jendela ini, dan tidak ada gunanya ditelusuri. */
 	const root = $derived(
-		app.roots.find((r) => samePath(sini, r.path) || inside(sini, r.path))?.path ?? null
+		app.roots.find((r) => samePath(dir, r.path) || inside(dir, r.path))?.path ?? null
 	);
 	const baris = $derived(kolom[kolom.length - 1]);
 	const kursor = $derived(at >= 0 ? entri(baris)[at] : undefined);
 
 	$effect(() => {
-		const tujuan = sini;
+		const tujuan = dir;
 		void (async () => {
 			const saya = ++nomor;
 			try {
@@ -55,14 +54,16 @@
 		wadah?.focus();
 	});
 
+	/** Pindah folder = tabnya yang pindah, bukan keadaan tersembunyi di dalam komponen ini.
+	 *  Dengan begitu nama di tab selalu folder yang sedang dilihat. */
 	function masuk(path: string) {
-		sini = path;
+		onnavigate(path);
 	}
 
 	function naik() {
-		if (!root || samePath(sini, root)) return;
-		const induk = dirname(sini);
-		if (induk && !samePath(induk, sini)) masuk(induk);
+		if (!root || samePath(dir, root)) return;
+		const induk = dirname(dir);
+		if (induk && !samePath(induk, dir)) masuk(induk);
 	}
 
 	async function buka(e: Entri) {
@@ -97,7 +98,7 @@
 <!-- Panelnya sendiri yang difokus: tidak ada kotak isian di sini, jadi panah dan Enter harus
      punya tempat untuk mendarat. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<div class="browse" bind:this={wadah} role="group" aria-label="Isi folder {basename(sini)}" tabindex="-1" onkeydown={keydown}>
+<div class="browse" bind:this={wadah} role="group" aria-label="Isi folder {basename(dir)}" tabindex="-1" onkeydown={keydown}>
 	<Columns
 		{kolom}
 		{at}
@@ -106,7 +107,7 @@
 	/>
 
 	<div class="kaki muted">
-		<span class="ellipsis" title={sini}>{sini}</span>
+	<span class="ellipsis" title={dir}>{dir}</span>
 		<span class="spacer"></span>
 		<span>⏎ open · ← → move · Esc tutup</span>
 	</div>

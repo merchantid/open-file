@@ -88,7 +88,7 @@
 	<!-- Sisa ruang. Di IDEA bagian ini yang dipakai untuk menyeret jendela. -->
 	<span class="drag"></span>
 
-	{#if app.active}
+	{#if app.active && !app.active.isDir}
 		<button class="widget" disabled={!bisaSimpan} onclick={() => app.save()} title={`Save (${shortcut('Ctrl+S')})`}>
 			<Icon name="save" size={14} />
 			<span class="widgetText">Save</span>

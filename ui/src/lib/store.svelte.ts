@@ -34,6 +34,9 @@ export interface Tab {
 	pinned?: boolean;
 	/** Mode builder saja: dokumennya dibuka untuk dibaca, tidak bisa diubah ("Viewing"). */
 	viewOnly?: boolean;
+	/** Tab folder: isinya bukan teks melainkan rantai kolom. Semua yang berurusan dengan
+	 *  menyimpan, mengubah, dan memantau berkas melewatinya. */
+	isDir?: boolean;
 }
 
 export type EditorMode = 'code' | 'builder';
@@ -118,11 +121,6 @@ class AppState {
 		if (path && !p.paths.includes(path)) p.paths.push(path);
 		p.active = path;
 	}
-
-	/** Folder yang sedang ditampilkan sebagai kolom di area editor. Diisi dengan mengklik
-	 *  folder di pohon Project, dan dikosongkan begitu ada berkas yang dibuka — yang dicari
-	 *  sudah ketemu, dan editornya yang gantian butuh ruang. */
-	browseDir = $state<string | null>(null);
 
 	fileColors = $state<Record<string, FileColor>>(bacaWarna());
 	/** Baris yang disorot di pohon; tidak selalu sama dengan tab aktif. */
@@ -336,8 +334,47 @@ class AppState {
 
 	// ---- tab dan berkas ----
 
+	/** Buka folder sebagai tab: isinya rantai kolom, bukan teks. Satu tab per folder, dan
+	 *  folder yang sudah punya tab tinggal diaktifkan — sama persis dengan berkas. */
+	openFolder(path: string) {
+		const ada = this.tabs.find((t) => samePath(t.path, path));
+		if (!ada) {
+			this.tabs.push({
+				path,
+				name: basename(path),
+				isDir: true,
+				content: '',
+				saved: '',
+				mtimeMs: 0,
+				readOnly: true,
+				eol: '\n',
+				conflict: false,
+				mode: 'code'
+			});
+		}
+		this.activePath = path;
+		this.selected = path;
+	}
+
+	/** Tab folder berpindah ke folder lain. Satu tab adalah satu jendela ke pohon berkas, dan
+	 *  menyusuri kolomnya menggeser jendela itu — bukan menumpuk satu tab baru tiap belokan. */
+	openInFolderTab(from: string, to: string) {
+		const t = this.tabs.find((x) => samePath(x.path, from) && x.isDir);
+		// Tujuannya sudah punya tab sendiri: pakai yang itu daripada membuat dua tab kembar.
+		if (!t || this.tabs.some((x) => samePath(x.path, to))) {
+			this.openFolder(to);
+			return;
+		}
+		t.path = to;
+		t.name = basename(to);
+		for (const p of this.panes) {
+			p.paths = p.paths.map((x) => (samePath(x, from) ? to : x));
+			if (p.active && samePath(p.active, from)) p.active = to;
+		}
+		this.selected = to;
+	}
+
 	async openFile(path: string) {
-		this.browseDir = null;
 		const ada = this.tabs.find((t) => samePath(t.path, path));
 		if (ada) {
 			this.activePath = ada.path;
@@ -388,9 +425,6 @@ class AppState {
 	activate(paneId: number, path: string) {
 		const pane = this.panes.find((p) => p.id === paneId);
 		if (!pane || !pane.paths.includes(path)) return;
-		// Memilih tab berarti mau melihat berkasnya; kolom folder yang sedang menutupi editor
-		// menyingkir, kalau tidak tab yang diklik tidak terjadi apa-apa.
-		this.browseDir = null;
 		this.focusedPane = paneId;
 		pane.active = path;
 	}
@@ -568,7 +602,8 @@ class AppState {
 	 *  dilakukan tombol "Timpa" pada peringatan bentrok. */
 	async save(path?: string, force = false) {
 		const t = path ? this.tabs.find((x) => x.path === path) : this.active;
-		if (!t) return;
+		// Ctrl+S saat tab folder yang terbuka tidak menyimpan apa pun dan tidak mengeluh.
+		if (!t || t.isDir) return;
 		if (t.readOnly) {
 			this.say(`${t.name} hanya-baca di disk.`, 'error');
 			return;
@@ -723,7 +758,8 @@ class AppState {
 		if (c.dir in this.children) void this.refreshDir(c.dir);
 
 		const t = this.tabs.find((x) => samePath(x.path, c.path));
-		if (!t) return;
+		// Tab folder tidak punya isi yang bisa basi; kolomnya dibaca ulang saat dibuka lagi.
+		if (!t || t.isDir) return;
 		if (c.kind === 'remove') {
 			t.conflict = true;
 			this.say(`${t.name} hilang dari disk.`, 'error');

@@ -41,7 +41,10 @@
 			Disconnected
 		</span>
 	{/if}
-	{#if t}
+	{#if t?.isDir}
+		<!-- Tab folder tidak punya ukuran, kursor, atau keadaan simpan; yang berguna di sini
+		     justru berapa isinya. -->
+	{:else if t}
 		{#if t.conflict}
 			<span class="item bad">Changed on disk</span>
 		{/if}

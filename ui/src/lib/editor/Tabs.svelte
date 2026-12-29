@@ -97,6 +97,8 @@
 			>
 				{#if t.conflict}
 					<span class="warn" title="Changed on disk"><Icon name="warning" size={12} /></span>
+				{:else if t.isDir}
+					<Icon name="folder" />
 				{:else}
 					<FileIcon nama={t.name} />
 				{/if}
@@ -134,7 +136,7 @@
 			</div>
 		{/each}
 	</div>
-	{#if aktif && isMarkdown(aktif.name)}
+	{#if aktif && !aktif.isDir && isMarkdown(aktif.name)}
 		<!-- Yang terlihat hanya ikon mode yang sedang dipakai; pilihannya ada di menu turunnya. -->
 		<button
 			class="more mode"

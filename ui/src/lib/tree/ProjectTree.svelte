@@ -27,7 +27,7 @@
 			// Cabangnya tetap membuka-tutup seperti pohon mana pun, dan isinya sekalian tampil
 			// sebagai kolom di area editor — pertanyaan "apa isi folder ini" dijawab di tempat
 			// yang punya ruang untuk menjawabnya.
-			app.browseDir = row.path;
+			app.openFolder(row.path);
 			void app.toggleDir(row.path);
 		} else void app.openFile(row.path);
 	}
