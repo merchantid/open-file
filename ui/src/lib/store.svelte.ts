@@ -318,6 +318,17 @@ class AppState {
 		this.selected = path;
 	}
 
+	/** Buka satu berkas yang diketik dari kotak "Open". Folder induknya ikut dibuka kalau
+	 *  berkas itu belum ada di dalam root mana pun: tanpa root, sandbox menolak membacanya
+	 *  (lihat `server-rs/src/sandbox.rs`). */
+	async openPath(path: string) {
+		if (!this.roots.some((r) => path.toLowerCase().startsWith(r.path.toLowerCase()))) {
+			await this.addRoot(dirname(path));
+		}
+		await this.openFile(path);
+		await this.revealPath(path);
+	}
+
 	// ---- tab dan berkas ----
 
 	async openFile(path: string) {

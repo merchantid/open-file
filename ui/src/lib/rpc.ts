@@ -82,6 +82,14 @@ export interface Suggestion {
 	name: string;
 }
 
+/** Satu level rantai folder, sebagai satu kolom yang bisa ditelusuri. */
+export interface Column {
+	dir: string;
+	dirs: Suggestion[];
+	files: Suggestion[];
+	truncated: boolean;
+}
+
 export interface FileChange {
 	kind: 'create' | 'modify' | 'remove';
 	path: string;
@@ -128,7 +136,13 @@ export interface Api {
 
 	completePath: {
 		params: { input: string };
-		result: { base: string; dirs: Suggestion[]; truncated: boolean };
+		result: { base: string; dirs: Suggestion[]; files: Suggestion[]; truncated: boolean };
+	};
+	/** Path yang sama, tapi sebagai seluruh rantai folder menuju ke sana — satu kolom per
+	 *  level, cara Finder menelusuri. Kolom terakhir yang disaring oleh yang diketik. */
+	pathColumns: {
+		params: { input: string };
+		result: { base: string; columns: Column[] };
 	};
 	listPlaces: { params: void; result: { home: string; places: Suggestion[] } };
 

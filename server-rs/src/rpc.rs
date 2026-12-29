@@ -274,7 +274,12 @@ fn dispatch(app: &App, method: &str, params: Value) -> Result<Value> {
 		// ---- memilih folder baru (di luar sandbox, lihat services/places.rs) ----
 		"completePath" => {
 			let a: InputArg = arg(params)?;
-			ok(places::complete(&a.input)?)
+			ok(places::complete(&a.input, hidden)?)
+		}
+
+		"pathColumns" => {
+			let a: InputArg = arg(params)?;
+			ok(places::columns(&a.input, hidden)?)
 		}
 
 		"listPlaces" => ok(places::places()),
