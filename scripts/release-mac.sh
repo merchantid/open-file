@@ -34,6 +34,14 @@ fi
 ZIP=$(ls out/open-file-"$V"-macos-*.zip | head -1)
 NAMA=$(basename "$ZIP")
 
+# Tanpa NOTARY_PROFILE, build-mac.sh melewati notarisasi tanpa bersuara — dan zip yang sudah
+# terlanjur naik bikin macOS menahan tiap unduhan. Lebih baik berhenti di sini.
+if ! xcrun stapler validate "out/Open File.app" >/dev/null 2>&1; then
+	echo "Bundelnya belum dinotarisasi: ulangi dengan NOTARY_PROFILE=<nama profil notarytool>." >&2
+	echo "Sengaja mengirim yang belum dinotarisasi? ALLOW_UNNOTARIZED=1." >&2
+	[ -n "${ALLOW_UNNOTARIZED:-}" ] || exit 1
+fi
+
 # SHA256SUMS yang ada diambil, baris mac lama dibuang, lalu yang baru ditambahkan. Formatnya
 # sama dengan yang ditulis workflow (`sha256sum`): hash, dua spasi, nama berkas.
 SUMS=out/SHA256SUMS
