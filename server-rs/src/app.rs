@@ -21,6 +21,9 @@ pub struct App {
 	pub token: String,
 	/// `--require-token`: matikan masuk-sendiri untuk browser lokal (lihat `auth::guard`).
 	pub require_token: std::sync::atomic::AtomicBool,
+	/// Port yang akhirnya dipakai. Disimpan supaya salinan yang dinyalakan pemasang pembaruan
+	/// naik di port yang sama, bukan di port bawaan (lihat `services/update.rs`).
+	pub port: std::sync::atomic::AtomicU16,
 	pub roots: RwLock<RootsFile>,
 	pub settings: RwLock<Settings>,
 	pub watcher: Watcher,
@@ -42,6 +45,7 @@ impl App {
 			home,
 			token,
 			require_token: std::sync::atomic::AtomicBool::new(false),
+			port: std::sync::atomic::AtomicU16::new(crate::cli::DEFAULT_PORT),
 			roots: RwLock::new(roots),
 			settings: RwLock::new(settings),
 			watcher: Watcher::new(events.clone()),

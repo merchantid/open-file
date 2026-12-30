@@ -168,10 +168,16 @@
 
 	/** Versi yang sedang jalan, dari Cargo.toml lewat server — bukan angka kedua di UI yang
 	 *  bisa ketinggalan. Dibaca sekali saat dialog dibuka. */
-	let tentang = $state<{ version: string; repo: string } | null>(null);
+	let tentang = $state<{ version: string; repo: string; canInstall: boolean } | null>(null);
 	/** Hasil cek terakhir. `null` berarti belum pernah dicek sejak dialog ini dibuka — beda
 	 *  dengan "sudah terbaru", dan itulah kenapa keduanya tidak boleh satu nilai. */
-	let cek = $state<{ status: 'cek' | 'terbaru' | 'ada' | 'galat'; versi?: string; url?: string; pesan?: string } | null>(null);
+	let cek = $state<{
+		status: 'cek' | 'terbaru' | 'ada' | 'pasang' | 'galat';
+		versi?: string;
+		url?: string;
+		assets?: { name: string; url: string }[];
+		pesan?: string;
+	} | null>(null);
 
 	$effect(() => {
 		void call('about')
@@ -183,8 +189,8 @@
 
 	/** Cek ke halaman rilis GitHub, dari browser dan hanya saat tombolnya ditekan: tidak ada
 	 *  yang dikirim ke luar selama Anda tidak memintanya, dan server tidak perlu klien HTTP
-	 *  sendiri. Open File dipasang dengan membuka zip, jadi yang bisa ditawarkan di sini adalah
-	 *  halaman unduhannya — bukan memasang sendiri. */
+	 *  sendiri. Daftar berkas rilisnya ikut disimpan — itu yang dipasang server kalau Anda
+	 *  menekan "Pasang". */
 	async function cekPembaruan() {
 		if (!tentang) return;
 		cek = { status: 'cek' };
@@ -193,14 +199,61 @@
 				headers: { accept: 'application/vnd.github+json' }
 			});
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
-			const rilis = (await res.json()) as { tag_name?: string; html_url?: string };
+			const rilis = (await res.json()) as {
+				tag_name?: string;
+				html_url?: string;
+				assets?: { name: string; browser_download_url: string }[];
+			};
 			const tag = rilis.tag_name ?? '';
 			cek = lebihBaru(tentang.version, tag)
-				? { status: 'ada', versi: tag.replace(/^v/i, ''), url: rilis.html_url }
+				? {
+						status: 'ada',
+						versi: tag.replace(/^v/i, ''),
+						url: rilis.html_url,
+						assets: (rilis.assets ?? []).map((a) => ({ name: a.name, url: a.browser_download_url }))
+					}
 				: { status: 'terbaru' };
 		} catch (e) {
 			cek = { status: 'galat', pesan: e instanceof Error ? e.message : String(e) };
 		}
+	}
+
+	/** Pasang rilis yang barusan ditemukan. Server mengunduh dan memeriksanya, lalu mematikan
+	 *  dirinya sendiri dan membuka salinan yang baru di port yang sama — jadi tab ini hanya
+	 *  perlu menunggu server menjawab lagi, lalu memuat ulang.
+	 *
+	 *  Jawaban pertama yang masih "ok" itu server lama yang belum sempat mati, jadi yang
+	 *  ditunggu adalah urutannya: mati dulu, baru hidup lagi. Tanpa itu tab ini akan memuat
+	 *  ulang versi yang lama dan kelihatan seperti pembaruan yang gagal. */
+	async function pasangPembaruan() {
+		if (!cek?.assets) return;
+		const { versi, url, assets } = cek;
+		cek = { status: 'pasang', versi, url, assets };
+		try {
+			await call('installUpdate', { assets });
+		} catch (e) {
+			cek = { status: 'galat', pesan: e instanceof Error ? e.message : String(e) };
+			return;
+		}
+
+		let sempatMati = false;
+		const batas = Date.now() + 120_000;
+		while (Date.now() < batas) {
+			await new Promise((r) => setTimeout(r, 1000));
+			try {
+				const res = await fetch('/api/health', { cache: 'no-store' });
+				if (res.ok && sempatMati) {
+					location.reload();
+					return;
+				}
+			} catch {
+				sempatMati = true;
+			}
+		}
+		cek = {
+			status: 'galat',
+			pesan: 'Aplikasinya tidak menjawab lagi setelah dipasang. Buka Open File seperti biasa.'
+		};
 	}
 
 	/** Mengubah nilai draf. Tampilannya langsung ikut; penyimpanannya menunggu OK/Apply. */
@@ -408,12 +461,27 @@
 
 						{#if cek?.status === 'terbaru'}
 							<span class="st-hint">Sudah versi terbaru.</span>
+						{:else if cek?.status === 'ada' && tentang?.canInstall}
+							<Button
+								class="st-button st-button-secondary"
+								variant="outline"
+								onclick={() => void pasangPembaruan()}
+							>
+								Pasang versi {cek.versi}
+							</Button>
+							<a class="st-link" href={cek.url} target="_blank" rel="noreferrer noopener">
+								Catatan rilis
+							</a>
 						{:else if cek?.status === 'ada'}
-							<!-- Tidak memasang sendiri: aplikasinya sebuah zip yang dibuka di mana saja,
-							     jadi yang jujur ditawarkan adalah halaman unduhannya. -->
+							<!-- Di luar bundel macOS tidak ada yang bisa ditukar dengan aman, jadi yang
+							     jujur ditawarkan di sana adalah halaman unduhannya. -->
 							<a class="st-link" href={cek.url} target="_blank" rel="noreferrer noopener">
 								Versi {cek.versi} tersedia — buka halaman rilis
 							</a>
+						{:else if cek?.status === 'pasang'}
+							<span class="st-hint">
+								Memasang versi {cek.versi} — aplikasinya akan mulai ulang sendiri.
+							</span>
 						{:else if cek?.status === 'galat'}
 							<span class="st-hint">Tidak bisa mengecek: {cek.pesan}</span>
 						{/if}
@@ -421,8 +489,14 @@
 
 					<p class="st-hint">
 						Mengecek berarti menanyakan rilis terakhir ke GitHub, dan itu hanya terjadi saat
-						tombol di atas ditekan. Pembaruannya dipasang dengan membuka zip yang baru —
-						pengaturan dan daftar folder Anda tetap di tempatnya.
+						tombol di atas ditekan.
+						{#if tentang?.canInstall}
+							Memasang berarti mengunduh rilis itu, memeriksa tanda tangannya, menukar
+							aplikasinya, lalu menyalakannya ulang.
+						{:else}
+							Pembaruannya dipasang dengan membuka zip yang baru.
+						{/if}
+						Pengaturan dan daftar folder Anda tetap di tempatnya.
 					</p>
 					<p class="st-hint">
 						Apache-2.0. Pengaturan disimpan di berkas konfigurasi mesin ini; dokumentasinya ada

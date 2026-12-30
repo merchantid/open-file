@@ -25,6 +25,7 @@ open-file — buka banyak folder sekaligus, UI-nya di tab browser
   --ui-dir <path>   Folder hasil build UI (bawaan: ui/build terdekat, atau OPEN_FILE_UI_DIR)
   --home <path>     Folder data aplikasi (bawaan: %APPDATA%\\open-file, atau OPEN_FILE_HOME)
   --open            Buka di browser bawaan
+  --no-open         Jangan buka browser (menimpa --open yang ditulis sebelumnya)
   --require-token   Browser di mesin ini pun harus masuk lewat tautan bertoken
   -h, --help        Tampilkan ini
 
@@ -77,6 +78,9 @@ pub fn parse(argv: &[String]) -> Result<Args, String> {
 		match a.as_str() {
 			"-h" | "--help" => return Err(USAGE.to_string()),
 			"--open" => args.open = true,
+			// Dipakai pemasang pembaruan: salinan baru tidak boleh membuka tab kedua, karena
+			// tab yang memintanya masih terbuka dan memuat ulang sendiri.
+			"--no-open" => args.open = false,
 			"--require-token" => args.require_token = true,
 			"--port" => {
 				let v = it.next().ok_or("--port perlu angka")?;
@@ -127,6 +131,7 @@ mod tests {
 	fn open_dan_ui_dir() {
 		let a = p(&["--open", "--ui-dir", r"C:\x\build"]).unwrap();
 		assert!(a.open);
+		assert!(!p(&["--open", "--no-open"]).unwrap().open, "yang terakhir menang");
 		assert_eq!(a.ui_dir, PathBuf::from(r"C:\x\build"));
 	}
 }

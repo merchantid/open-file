@@ -36,9 +36,13 @@ peringatan apa pun saat dibuka. Mengkliknya ketika sudah berjalan hanya membuka 
 bukan server kedua.
 
 **Settings → About** menunjukkan versi yang sedang jalan dan punya tombol *Cek pembaruan*: ia
-menanyakan rilis terakhir ke GitHub, hanya saat ditekan, lalu menautkan halaman unduhannya
-kalau ada yang lebih baru. Memasangnya tetap dengan membuka zip yang baru — tidak ada yang
-memperbarui dirinya sendiri di latar belakang.
+menanyakan rilis terakhir ke GitHub, hanya saat ditekan. Kalau ada yang lebih baru, bundel macOS
+menawarkan *Pasang versi …*: zipnya diunduh, tanda tangannya diperiksa (harus Developer ID yang
+sama dengan yang sedang jalan), bundelnya ditukar, lalu aplikasinya menyalakan dirinya sendiri
+dan tab ini memuat ulang. Pengaturan dan daftar folder tetap di tempatnya. Di luar bundel macOS
+— zip Windows, `cargo run` — yang ditawarkan tetap halaman unduhannya, karena di sana tidak ada
+bundel yang bisa ditukar dengan aman. Tidak ada yang mengecek atau memasang sendiri di latar
+belakang; semuanya hanya terjadi saat Anda menekan tombolnya.
 
 ## Jalankan dari sumber
 
@@ -228,7 +232,7 @@ panjang. Mode awalnya diatur di Settings → Editor → Markdown → *Markdown o
 bawaannya **Code**.
 
 Yang **belum** ada, dan memang tidak dikerjakan di versi ini: mermaid, tag, pin
-berkas, inspector frontmatter, bookmark, todo, riwayat, pembaruan otomatis, shell desktop.
+berkas, inspector frontmatter, bookmark, todo, riwayat, shell desktop.
 Semuanya bisa ditambahkan di atas yang ada sekarang tanpa menulis ulang, karena kontrak RPC
 dan sandbox-nya sudah berdiri duluan.
 

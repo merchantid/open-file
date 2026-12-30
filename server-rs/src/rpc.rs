@@ -8,7 +8,7 @@
 //! berkas, bukan jaringan. Menulisnya async hanya akan menambah `await` tanpa menambah apa pun.
 use crate::app::App;
 use crate::error::{AppError, Result};
-use crate::services::{files, places, roots, search, settings};
+use crate::services::{files, places, roots, search, settings, update};
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use serde::{Deserialize, de::DeserializeOwned};
@@ -123,6 +123,10 @@ struct SearchUnderArg {
 	#[serde(default)]
 	query: String,
 	limit: Option<usize>,
+}
+#[derive(Deserialize)]
+struct AssetsArg {
+	assets: Vec<update::Asset>,
 }
 #[derive(Deserialize)]
 struct PatchArg {
@@ -299,7 +303,18 @@ fn dispatch(app: &App, method: &str, params: Value) -> Result<Value> {
 		"about" => ok(json!({
 			"version": env!("CARGO_PKG_VERSION"),
 			"repo": env!("CARGO_PKG_REPOSITORY"),
+			// `canInstall` palsu di mana saja kecuali bundel macOS; di sana UI cuma menawarkan
+			// halaman unduhan, karena tidak ada yang bisa ditukar dengan aman.
+			"canInstall": update::bundle().is_some(),
 		})),
+
+		// Memasang sendiri: daftar berkas rilis masuk, server yang memilih mana yang cocok
+		// untuk mesin ini. Jawabannya datang sebelum apa pun ditukar — lihat services/update.rs.
+		"installUpdate" => {
+			let a: AssetsArg = arg(params)?;
+			update::install(&a.assets, app.port.load(std::sync::atomic::Ordering::Relaxed), &app.home)?;
+			ok(json!({ "restarting": true }))
+		}
 
 		// ---- pengaturan ----
 		"getSettings" => ok(app.settings.read().unwrap().clone()),

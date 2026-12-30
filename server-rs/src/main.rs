@@ -69,6 +69,7 @@ async fn main() {
 	};
 
 	app.require_token.store(args.require_token, std::sync::atomic::Ordering::Relaxed);
+	app.port.store(args.port, std::sync::atomic::Ordering::Relaxed);
 
 	let polos = format!("http://localhost:{}/", args.port);
 	let bertoken = format!("{polos}?token={}", app.token);

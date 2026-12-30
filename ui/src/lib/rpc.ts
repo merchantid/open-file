@@ -147,8 +147,14 @@ export interface Api {
 	};
 	listPlaces: { params: void; result: { home: string; places: Suggestion[] } };
 
-	/** Versi server (dari Cargo.toml) dan alamat repo-nya, untuk halaman About. */
-	about: { params: void; result: { version: string; repo: string } };
+	/** Versi server (dari Cargo.toml), alamat repo-nya, dan apakah salinan ini bisa menukar
+	 *  dirinya sendiri (bundel macOS saja) — untuk halaman About. */
+	about: { params: void; result: { version: string; repo: string; canInstall: boolean } };
+
+	/** Pasang rilis baru: berkas-berkas rilis dikirim apa adanya, server yang memilih mana
+	 *  yang cocok. Jawabannya datang sebelum aplikasinya ditukar; beberapa detik kemudian
+	 *  server ini mati dan yang baru naik di port yang sama. */
+	installUpdate: { params: { assets: { name: string; url: string }[] }; result: { restarting: boolean } };
 
 	getSettings: { params: void; result: Settings };
 	saveSettings: { params: { patch: Partial<Settings> }; result: Settings };
