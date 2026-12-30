@@ -86,10 +86,12 @@ if nc -z 127.0.0.1 "$PORT" 2>/dev/null; then
 	exec open "http://localhost:$PORT/"
 fi
 
-# `exec`, bukan panggilan biasa: dengan begitu bundel ini satu proses saja. Menutupnya dari Dock
-# memang berakhir di Force Quit (server ini tidak punya event loop), dan skrip yang menunggu
-# anak akan meninggalkan servernya hidup tanpa cara menemukannya lagi.
-exec "$ISI/MacOS/open-file-server" --ui-dir "$ISI/Resources/ui/build" --open "$@"
+# Servernya dilepas ke latar, lalu skrip ini selesai. Kalau skripnya yang tinggal hidup,
+# macOS menganggap aplikasinya sedang berjalan: klik ikon berikutnya cuma jadi "reopen" yang
+# tidak bisa ditangani proses tanpa event loop, jadi tidak ada tab yang terbuka. Dengan
+# dilepas, tiap klik menjalankan skrip ini lagi dan sampai ke cabang di atas.
+nohup "$ISI/MacOS/open-file-server" --ui-dir "$ISI/Resources/ui/build" --open "$@" \
+	>/dev/null 2>&1 &
 SH
 chmod +x "$ISI/MacOS/open-file"
 

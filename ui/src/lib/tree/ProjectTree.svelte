@@ -127,7 +127,7 @@
 		aria-label="Project"
 		onkeydown={keydown}
 	>
-		{#each rows as row (row.path)}
+		{#each rows as row (row.key)}
 			<li role="none">
 				<!-- Papan tik ditangani di `ul` pohon, supaya hanya ada satu titik fokus, seperti Tree di IDEA. -->
 				<!-- svelte-ignore a11y_click_events_have_key_events -->

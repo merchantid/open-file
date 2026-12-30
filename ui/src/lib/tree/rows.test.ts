@@ -42,6 +42,17 @@ describe('baris pohon', () => {
 		expect(rows.every((r) => r.kind === 'root')).toBe(true);
 	});
 
+	it('folder yang dibuka sebagai root sekaligus terlihat di dalam root lain punya kunci beda', () => {
+		// Kunci yang sama dua kali membuat Svelte melempar each_key_duplicate dan panelnya kosong.
+		const rows = buildRows(
+			[root('a', 'C:\\p', 'p'), root('b', 'C:\\p\\src', 'src')],
+			{ 'C:\\p': [entry('C:\\p\\src', 'src', true)] },
+			{ 'C:\\p': true }
+		);
+		expect(rows.map((r) => r.path)).toEqual(['C:\\p', 'C:\\p\\src', 'C:\\p\\src']);
+		expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
+	});
+
 	it('folder yang terbuka tapi isinya belum terbaca tidak menambah baris', () => {
 		const rows = buildRows([root('a', 'C:\\p', 'p')], {}, { 'C:\\p': true });
 		expect(rows).toHaveLength(1);
@@ -50,10 +61,10 @@ describe('baris pohon', () => {
 
 describe('tombol panah', () => {
 	const rows: Row[] = [
-		{ kind: 'root', path: 'C:\\p', name: 'p', isDir: true, depth: 0, open: true },
-		{ kind: 'entry', path: 'C:\\p\\src', name: 'src', isDir: true, depth: 1, open: true },
-		{ kind: 'entry', path: 'C:\\p\\src\\b.md', name: 'b.md', isDir: false, depth: 2, open: false },
-		{ kind: 'entry', path: 'C:\\p\\a.md', name: 'a.md', isDir: false, depth: 1, open: false }
+		{ kind: 'root', path: 'C:\\p', key: 'a:p', name: 'p', isDir: true, depth: 0, open: true },
+		{ kind: 'entry', path: 'C:\\p\\src', key: 'a:src', name: 'src', isDir: true, depth: 1, open: true },
+		{ kind: 'entry', path: 'C:\\p\\src\\b.md', key: 'a:b', name: 'b.md', isDir: false, depth: 2, open: false },
+		{ kind: 'entry', path: 'C:\\p\\a.md', key: 'a:a', name: 'a.md', isDir: false, depth: 1, open: false }
 	];
 
 	it('naik turun berhenti di ujung', () => {

@@ -6,6 +6,9 @@ import type { DirEntry, Root } from '$lib/rpc';
 export interface Row {
 	kind: 'root' | 'entry';
 	path: string;
+	/** Kunci `{#each}`. Bukan path: satu folder bisa muncul dua kali kalau ia dibuka sebagai
+	 *  root sekaligus terlihat di dalam root lain yang memuatnya. */
+	key: string;
 	name: string;
 	isDir: boolean;
 	depth: number;
@@ -25,11 +28,12 @@ export function buildRows(
 ): Row[] {
 	const out: Row[] = [];
 
-	const turun = (dir: string, depth: number) => {
+	const turun = (rootId: string, dir: string, depth: number) => {
 		for (const e of children[dir] ?? []) {
 			out.push({
 				kind: 'entry',
 				path: e.path,
+				key: `${rootId}:${e.path}`,
 				name: e.name,
 				isDir: e.isDir,
 				depth,
@@ -37,7 +41,7 @@ export function buildRows(
 				hidden: e.hidden,
 				symlink: e.symlink
 			});
-			if (e.isDir && expanded[e.path]) turun(e.path, depth + 1);
+			if (e.isDir && expanded[e.path]) turun(rootId, e.path, depth + 1);
 		}
 	};
 
@@ -46,6 +50,7 @@ export function buildRows(
 		out.push({
 			kind: 'root',
 			path: r.path,
+			key: `${r.id}:${r.path}`,
 			name: r.name,
 			isDir: true,
 			depth: 0,
@@ -53,7 +58,7 @@ export function buildRows(
 			rootId: r.id,
 			pinned: r.pinned
 		});
-		if (open) turun(r.path, 1);
+		if (open) turun(r.id, r.path, 1);
 	}
 	return out;
 }
