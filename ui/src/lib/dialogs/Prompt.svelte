@@ -18,13 +18,16 @@
 	let nilai = $state(value);
 	let field = $state<HTMLInputElement>();
 
+	// Hanya membaca `value` (nilai awal yang tak berubah), bukan `nilai`: kalau efek ini ikut
+	// berubah tiap ketikan, ia menyorot ulang isian setelah tiap huruf dan huruf berikutnya
+	// menimpanya — hanya satu huruf yang pernah masuk.
 	$effect(() => {
 		if (!field) return;
 		field.focus();
 		// Pilih nama tanpa akhirannya, supaya mengetik langsung mengganti bagian yang biasanya
 		// memang diganti — `catatan` pada `catatan.md`.
-		const titik = nilai.lastIndexOf('.');
-		field.setSelectionRange(0, titik > 0 ? titik : nilai.length);
+		const titik = value.lastIndexOf('.');
+		field.setSelectionRange(0, titik > 0 ? titik : value.length);
 	});
 </script>
 
