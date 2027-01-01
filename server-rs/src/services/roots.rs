@@ -14,7 +14,14 @@ pub struct RootsFile {
 	/// Naik setiap kali ada root baru, jadi urutan tambah selalu terjaga.
 	#[serde(default)]
 	pub next_order: i64,
+	/// Folder yang pernah dibuka, terbaru di depan — termasuk yang sudah ditutup lagi. Satu-
+	/// satunya yang tertinggal dari folder yang ditutup: daftar path, tanpa izin apa pun.
+	#[serde(default)]
+	pub recents: Vec<String>,
 }
+
+/// Panjang riwayat. Daftar yang lebih panjang dari satu layar bukan lagi jalan pintas.
+const RECENTS_MAX: usize = 12;
 
 /// Urutan tampil: yang dipin di atas, sisanya menurut urutan ditambahkan.
 pub fn list(f: &RootsFile) -> Vec<Root> {
@@ -38,6 +45,13 @@ pub fn owning(f: &RootsFile, path: &std::path::Path) -> Option<Root> {
 		.cloned()
 }
 
+/// Catat ke riwayat, terbaru di depan. Yang sudah ada dipindah ke depan, bukan digandakan.
+fn ingat(f: &mut RootsFile, path: &str) {
+	f.recents.retain(|p| p != path);
+	f.recents.insert(0, path.to_string());
+	f.recents.truncate(RECENTS_MAX);
+}
+
 /// Menambah folder yang sudah ada di daftar tidak menggandakannya — ia hanya dibuka kembali.
 pub fn add(f: &mut RootsFile, path: &std::path::Path) -> Result<Root> {
 	let real = sandbox::resolve(path)?;
@@ -46,6 +60,9 @@ pub fn add(f: &mut RootsFile, path: &std::path::Path) -> Result<Root> {
 	if !meta.is_dir() {
 		return Err(AppError::bad("Yang ditambahkan harus folder, bukan berkas"));
 	}
+	// Di sini, bukan di pemanggil: semua jalan menuju "folder ini dibuka" lewat sini — dialog,
+	// berkas yang dibuka dari luar, sesi yang dipulihkan.
+	ingat(f, &real.to_string_lossy());
 
 	if let Some(ada) = f.roots.iter_mut().find(|r| {
 		sandbox::under(&real, std::path::Path::new(&r.path)) && r.path.len() == real.to_string_lossy().len()
@@ -162,6 +179,37 @@ mod tests {
 		assert!(f.roots.is_empty());
 		assert_eq!(std::fs::read_to_string(&berkas).unwrap(), "halo");
 		assert!(remove(&mut f, &r.id).is_err(), "menutup dua kali itu galat");
+	}
+
+	#[test]
+	fn riwayat_menyimpan_yang_sudah_ditutup() {
+		let a = tempfile::tempdir().unwrap();
+		let b = tempfile::tempdir().unwrap();
+		let jalan = |d: &tempfile::TempDir| sandbox::resolve(d.path()).unwrap().to_string_lossy().into_owned();
+
+		let mut f = RootsFile::default();
+		let r = add(&mut f, a.path()).unwrap();
+		add(&mut f, b.path()).unwrap();
+		assert_eq!(f.recents, [jalan(&b), jalan(&a)], "terbaru di depan");
+
+		add(&mut f, a.path()).unwrap();
+		assert_eq!(f.recents, [jalan(&a), jalan(&b)], "dibuka lagi naik ke depan, tidak digandakan");
+
+		remove(&mut f, &r.id).unwrap();
+		assert_eq!(f.recents.len(), 2, "menutup folder tidak menghapus jejaknya");
+	}
+
+	#[test]
+	fn riwayat_dipotong_di_batasnya() {
+		let dir = tempfile::tempdir().unwrap();
+		let mut f = RootsFile::default();
+		for i in 0..RECENTS_MAX + 3 {
+			let anak = dir.path().join(format!("f{i}"));
+			std::fs::create_dir(&anak).unwrap();
+			add(&mut f, &anak).unwrap();
+		}
+		assert_eq!(f.recents.len(), RECENTS_MAX);
+		assert!(f.recents[0].ends_with(&format!("f{}", RECENTS_MAX + 2)));
 	}
 
 	#[test]

@@ -7,11 +7,13 @@
      di samping tiap belokan yang membawa ke sini. Salah belok jadi murah — tetangga yang
      sebenarnya Anda maksud masih di layar, satu baris di kolom yang tidak pernah ditinggalkan. -->
 <script lang="ts">
-	// Kotak isian, tombol, dan pil tempat memakai komponen shadcn-svelte yang sudah ada di
+	// Kotak isian dan tombolnya memakai komponen shadcn-svelte yang sudah ada di
 	// `components/ui` — token warnanya dipetakan ke token Islands di `styles/shadcn.css`, jadi
 	// semuanya ikut berganti waktu temanya diganti, dan cincin fokusnya setipis yang lain.
 	import { Button } from '$lib/components/ui/button';
 	import { Input } from '$lib/components/ui/input';
+	import Clock from '@lucide/svelte/icons/clock';
+	import Folder from '@lucide/svelte/icons/folder';
 	import Columns from '$lib/browse/Columns.svelte';
 	import { entri, type Entri } from '$lib/browse/kolom';
 	import Dialog from '$lib/ui/Dialog.svelte';
@@ -27,6 +29,8 @@
 	let rumah = $state('');
 	let kolom = $state<Column[]>([]);
 	let tempat = $state<Suggestion[]>([]);
+	/** Folder yang pernah dibuka, terbaru di depan — dari server, jadi yang ditutup pun ada. */
+	let riwayat = $state<Suggestion[]>([]);
 	let at = $state(-1);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let nomor = 0;
@@ -42,6 +46,7 @@
 			try {
 				const p = await call('listPlaces');
 				tempat = p.places;
+				riwayat = p.recents;
 				rumah = p.home;
 				masuk(p.home);
 			} catch {
@@ -122,7 +127,35 @@
 	}
 </script>
 
-<Dialog title="Open file or folder" {onclose} width="880px" height="min(72vh, 560px)" center bleed>
+<Dialog title="Open file or folder" {onclose} width="1000px" height="min(72vh, 560px)" center bleed>
+	<div class="wadah">
+	<!-- Tempat-tempat di satu sisi, berurut dari yang paling pribadi: ke mana Anda baru saja
+	     pergi, apa yang sudah terbuka, lalu tempat yang sama setiap hari. Riwayat duluan karena
+	     cuma daftar itu yang tumbuh dari kebiasaan Anda — dua yang lain tidak pernah berubah.
+	     Klik tidak boleh mengambil kursor teks dari kotak path: papan tik yang menyetir. -->
+	<nav class="rail">
+		{#snippet daftar(judul: string, isi: { path: string; name: string }[], jam: boolean)}
+			{#if isi.length > 0}
+				<p class="seksi">{judul}</p>
+				{#each isi as t (t.path)}
+					<button
+						class={['baris', { kini: samePath(t.path, sini) }]}
+						type="button"
+						title={t.path}
+						onmousedown={(e) => e.preventDefault()}
+						onclick={() => masuk(t.path)}
+					>
+						{#if jam}<Clock size={13} />{:else}<Folder size={13} />{/if}
+						<span class="ellipsis">{t.name}</span>
+					</button>
+				{/each}
+			{/if}
+		{/snippet}
+		{@render daftar('Recent', riwayat, true)}
+		{@render daftar('In the sidebar', app.roots, false)}
+		{@render daftar('Places', tempat, false)}
+	</nav>
+
 	<div class="isi">
 	<div class="atas">
 		<Input
@@ -137,24 +170,6 @@
 			       bg-[var(--bg-field)] px-2 font-mono text-[0.8125rem] shadow-none
 			       focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/40"
 		/>
-
-		{#if tempat.length > 0}
-			<div class="tempat">
-				{#each tempat as p (p.path)}
-					<!-- Klik tidak boleh mengambil kursor teks dari kotak di atas: papan tik yang
-					     menyetir halaman ini. -->
-					<Button
-						variant="outline"
-						size="xs"
-						title={p.path}
-						onmousedown={(e) => e.preventDefault()}
-						onclick={() => masuk(p.path)}
-					>
-						{p.name}
-					</Button>
-				{/each}
-			</div>
-		{/if}
 	</div>
 
 	<Columns
@@ -167,6 +182,7 @@
 		ondouble={(e) => buka(e)}
 	/>
 	</div>
+	</div>
 
 	{#snippet footer()}
 		<span class="petunjuk muted">⏎ open · ← → move · klik folder untuk masuk</span>
@@ -176,11 +192,58 @@
 </Dialog>
 
 <style>
-	.isi {
+	.wadah {
 		display: flex;
-		flex-direction: column;
 		height: 100%;
 		min-height: 0;
+	}
+	.isi {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		min-height: 0;
+	}
+	.rail {
+		flex: none;
+		width: 186px;
+		overflow-y: auto;
+		padding: 0 var(--space-1) var(--space-2);
+		border-right: 1px solid var(--border-popup);
+		background: var(--bg-input);
+	}
+	.seksi {
+		margin: var(--space-2) 0 2px;
+		padding: 0 8px;
+		font-size: var(--fs-tiny);
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--fg-faint);
+	}
+	.baris {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		width: 100%;
+		padding: 4px 8px;
+		border: 0;
+		border-radius: var(--radius-control);
+		background: none;
+		color: var(--fg);
+		font: inherit;
+		font-size: var(--fs-small);
+		text-align: left;
+		cursor: default;
+	}
+	.baris :global(svg) {
+		flex: none;
+		color: var(--fg-faint);
+	}
+	.baris:hover {
+		background: var(--bg-hover);
+	}
+	.baris.kini {
+		background: var(--bg-selected, var(--bg-hover));
 	}
 	.atas {
 		flex: none;
@@ -190,12 +253,6 @@
 	.isi :global(.strip) {
 		border-top: 1px solid var(--border-popup);
 		background: var(--bg-input);
-	}
-	.tempat {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-1);
-		margin-top: var(--space-2);
 	}
 	.petunjuk {
 		margin-right: auto;

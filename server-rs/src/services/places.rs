@@ -99,6 +99,17 @@ pub fn places() -> Places {
 	Places { home: home.to_string_lossy().into_owned(), places }
 }
 
+/// Folder yang pernah dibuka, siap ditaruh di daftar riwayat. Yang sudah hilang dari disk
+/// dilewati — riwayat yang menawarkan tempat yang tidak ada lagi cuma bikin salah klik.
+pub fn recent(paths: &[String]) -> Vec<Suggestion> {
+	paths
+		.iter()
+		.map(PathBuf::from)
+		.filter(|p| p.is_dir())
+		.map(|p| Suggestion { name: display_name(&p), path: p.to_string_lossy().into_owned() })
+		.collect()
+}
+
 /// Lengkapi path yang sedang diketik. `C:\pro` memberi `C:\project`, `C:\Program Files`, dst.
 ///
 /// Path yang diakhiri pemisah dianggap folder itu sendiri, jadi `C:\project\` mendaftar isinya.

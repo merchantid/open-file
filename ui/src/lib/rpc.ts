@@ -145,7 +145,12 @@ export interface Api {
 		params: { input: string };
 		result: { base: string; columns: Column[] };
 	};
-	listPlaces: { params: void; result: { home: string; places: Suggestion[] } };
+	/** Tempat awal yang selalu sama (rumah, Desktop, …) dan riwayat folder yang pernah
+	 *  dibuka — termasuk yang sudah ditutup lagi, terbaru di depan. */
+	listPlaces: {
+		params: void;
+		result: { home: string; places: Suggestion[]; recents: Suggestion[] };
+	};
 
 	/** Versi server (dari Cargo.toml), alamat repo-nya, dan apakah salinan ini bisa menukar
 	 *  dirinya sendiri (bundel macOS saja) — untuk halaman About. */

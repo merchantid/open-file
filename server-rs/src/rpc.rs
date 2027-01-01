@@ -294,7 +294,13 @@ fn dispatch(app: &App, method: &str, params: Value) -> Result<Value> {
 			ok(places::columns(&a.input, hidden)?)
 		}
 
-		"listPlaces" => ok(places::places()),
+		// Riwayat ikut di sini, bukan perintah kedua: dialog yang sama memakai keduanya,
+		// sekali, waktu dibuka.
+		"listPlaces" => {
+			let p = places::places();
+			let recents = places::recent(&app.roots.read().unwrap().recents);
+			ok(json!({ "home": p.home, "places": p.places, "recents": recents }))
+		}
 
 		// ---- tentang aplikasi ----
 		// Versi diambil dari Cargo.toml saat dibangun, jadi tidak ada angka kedua yang bisa
